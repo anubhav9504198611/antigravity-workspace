@@ -40,7 +40,9 @@ html,
 body {
   width: 100%;
   height: 100%;
+  height: 100dvh;
   overflow: hidden;
+  overscroll-behavior: none;
   background: #140b1d;
   color: var(--text-main);
   font-family: var(--font-sans);
@@ -48,6 +50,7 @@ body {
   text-rendering: optimizeLegibility;
   touch-action: manipulation;
   user-select: none;
+  -webkit-user-select: none;
 }
 
 #sakura-canvas {
@@ -77,7 +80,11 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: env(safe-area-inset-top, 18px) 18px env(safe-area-inset-bottom, 18px);
+  padding:
+    max(14px, env(safe-area-inset-top, 14px))
+    max(14px, env(safe-area-inset-right, 14px))
+    max(14px, env(safe-area-inset-bottom, 14px))
+    max(14px, env(safe-area-inset-left, 14px));
   perspective: 1400px;
 }
 
@@ -946,40 +953,296 @@ body {
   transform: translateY(0);
 }
 
-/* ---------- Mobile Refinements ---------- */
-@media (max-width: 600px) {
-  .stage {
-    padding: 16px;
-  }
+/* ---------- Multi-Device Responsive Breakpoints ---------- */
 
+/* Tablets (portrait & compact landscape) */
+@media (min-width: 601px) and (max-width: 1024px) {
   .video-shell {
-    width: 96vw;
-    padding: 10px;
-    border-radius: 24px;
+    width: min(92vw, 760px);
+    max-height: 88dvh;
   }
 
   .video-frame video {
-    max-height: 60vh;
+    max-height: 62dvh;
   }
 
   .question-card {
-    border-radius: 26px;
-    padding: 28px 20px;
+    width: min(88vw, 540px);
   }
 
   .note-card {
-    border-radius: 26px;
-    padding: 28px 22px;
+    width: min(88vw, 620px);
+    max-height: calc(100dvh - 104px);
+  }
+}
+
+/* Mobile Portrait & Narrow Phones */
+@media (max-width: 600px) {
+  .sound-pill {
+    top: max(12px, env(safe-area-inset-top, 12px));
+    right: max(12px, env(safe-area-inset-right, 12px));
+    padding: 8px 13px;
+    font-size: 0.74rem;
+  }
+
+  .stage {
+    padding:
+      max(56px, env(safe-area-inset-top, 14px) + 42px)
+      max(12px, env(safe-area-inset-right, 12px))
+      max(16px, env(safe-area-inset-bottom, 16px))
+      max(12px, env(safe-area-inset-left, 12px));
+  }
+
+  .intro-content {
+    gap: 14px;
+    padding: 8px;
+  }
+
+  .sakura-emblem {
+    width: 40px;
+    height: 40px;
+  }
+
+  .eyebrow {
+    font-size: 0.68rem;
+    letter-spacing: 0.22em;
+  }
+
+  .hero-title {
+    font-size: clamp(2.5rem, 12.2vw, 3.6rem);
+    line-height: 1.02;
+  }
+
+  .hero-subtitle {
+    font-size: 0.92rem;
+    line-height: 1.62;
+    max-width: 310px;
+  }
+
+  .video-shell {
+    width: 100%;
+    max-height: calc(100dvh - 76px);
+    padding: 10px;
+    gap: 8px;
+    border-radius: 22px;
+  }
+
+  .video-header {
+    padding: 0 4px;
+  }
+
+  .video-title {
+    font-size: 1rem;
+  }
+
+  .video-frame {
+    border-radius: 15px;
+  }
+
+  .video-frame video {
+    max-height: 54dvh;
+  }
+
+  .video-controls {
+    gap: 8px;
+    padding: 0 2px;
+  }
+
+  .ctrl-icon-btn {
+    width: 34px;
+    height: 34px;
+  }
+
+  .time-label {
+    font-size: 0.69rem;
+    min-width: 68px;
+  }
+
+  .question-card {
+    width: 100%;
+    max-width: 410px;
+    border-radius: 24px;
+    padding: 26px 18px;
+    gap: 13px;
+  }
+
+  .question-title {
+    font-size: clamp(1.75rem, 7.6vw, 2.25rem);
+  }
+
+  .question-sub {
+    font-size: 0.88rem;
+  }
+
+  .btn-row {
+    gap: 12px;
+    margin-top: 8px;
   }
 
   .liquid-btn {
-    padding: 13px 26px;
-    font-size: 0.94rem;
+    min-height: 46px;
+    padding: 12px 24px;
+    font-size: 0.92rem;
+  }
+
+  .liquid-btn.btn-yes {
+    min-width: 118px;
+  }
+
+  .liquid-btn.btn-no {
+    min-width: 106px;
+  }
+
+  .no-placeholder {
+    width: 106px;
+    height: 46px;
   }
 
   .liquid-btn.cta-hero {
-    padding: 16px 30px;
+    padding: 15px 28px;
+    font-size: 0.96rem;
+  }
+
+  .liquid-btn.btn-subtle {
+    padding: 8px 14px;
+    min-height: 38px;
+    font-size: 0.8rem;
+  }
+
+  .note-stage {
+    padding-top: max(62px, env(safe-area-inset-top, 14px) + 46px);
+  }
+
+  .note-card {
+    width: 100%;
+    max-height: calc(100dvh - 82px);
+    -webkit-overflow-scrolling: touch;
+    border-radius: 24px;
+    padding: 22px 18px 20px;
+    gap: 10px;
+  }
+
+  .note-corner {
+    width: 40px;
+    height: 40px;
+  }
+
+  .note-title {
+    font-size: clamp(1.95rem, 8.6vw, 2.4rem);
+  }
+
+  .note-paragraph {
     font-size: 0.98rem;
+    line-height: 1.5;
+  }
+
+  .note-signature {
+    font-size: 1.7rem;
+  }
+
+  .note-actions {
+    gap: 9px;
+  }
+
+  .note-actions .liquid-btn {
+    padding: 10px 18px;
+    font-size: 0.83rem;
+    min-height: 42px;
+  }
+}
+
+/* Very narrow phones (e.g. 320px–360px) */
+@media (max-width: 360px) {
+  .hero-title {
+    font-size: 2.3rem;
+  }
+
+  .note-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+/* Short landscape phones (e.g. 740×360, 844×390) */
+@media (max-height: 540px) and (orientation: landscape) {
+  .sound-pill {
+    top: max(10px, env(safe-area-inset-top, 10px));
+    right: max(12px, env(safe-area-inset-right, 12px));
+    padding: 6px 12px;
+    font-size: 0.72rem;
+  }
+
+  .stage {
+    padding-top: max(50px, env(safe-area-inset-top, 10px) + 38px);
+    padding-bottom: max(10px, env(safe-area-inset-bottom, 10px));
+  }
+
+  .intro-content {
+    gap: 8px;
+  }
+
+  .sakura-emblem {
+    width: 32px;
+    height: 32px;
+  }
+
+  .hero-title {
+    font-size: clamp(2.1rem, 7vw, 3rem);
+  }
+
+  .hero-subtitle {
+    font-size: 0.85rem;
+    line-height: 1.45;
+  }
+
+  .video-shell {
+    max-height: calc(100dvh - 56px);
+    padding: 8px 12px;
+    gap: 6px;
+  }
+
+  .video-frame video {
+    max-height: 56dvh;
+  }
+
+  .question-card {
+    padding: 18px 26px;
+    gap: 8px;
+  }
+
+  .question-title {
+    font-size: clamp(1.45rem, 4.4vw, 2rem);
+  }
+
+  .note-card {
+    max-height: calc(100dvh - 60px);
+    -webkit-overflow-scrolling: touch;
+    padding: 16px 24px;
+    gap: 8px;
+  }
+
+  .note-title {
+    font-size: 1.9rem;
+  }
+
+  .note-paragraph {
+    font-size: 0.94rem;
+    line-height: 1.42;
+  }
+}
+
+/* Prevent sticky hover lift on touch devices */
+@media (hover: none) and (pointer: coarse) {
+  .liquid-btn:hover {
+    transform: none;
+  }
+
+  .liquid-btn:active {
+    transform: scale(0.95);
+  }
+
+  .sound-pill:hover {
+    transform: none;
   }
 }
 

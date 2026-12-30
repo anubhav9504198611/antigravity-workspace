@@ -40,8 +40,11 @@ function formatTime(sec) {
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
-/** Add subtle 3D tilt + cursor-tracking liquid specular glow on any glass card. */
+/** Add subtle 3D tilt + cursor-tracking liquid specular glow on desktop/pointer devices. */
 function attachGlassTilt(el, maxTilt = 7) {
+  if (window.matchMedia('(hover: none) and (pointer: coarse)').matches) {
+    return;
+  }
   const onMove = (e) => {
     const rect = el.getBoundingClientRect();
     const px = (e.clientX - rect.left) / rect.width;
@@ -59,6 +62,25 @@ function attachGlassTilt(el, maxTilt = 7) {
   };
   el.addEventListener('pointermove', onMove, { passive: true });
   el.addEventListener('pointerleave', onLeave);
+}
+
+/** Return the visible viewport box (handles mobile browser chrome / URL bars cleanly). */
+function getSafeViewport() {
+  const vv = window.visualViewport;
+  if (vv) {
+    return {
+      left: vv.offsetLeft,
+      top: vv.offsetTop,
+      width: vv.width,
+      height: vv.height,
+    };
+  }
+  return {
+    left: 0,
+    top: 0,
+    width: window.innerWidth,
+    height: window.innerHeight,
+  };
 }
 
 class SakuraExperience {
@@ -79,8 +101,28 @@ class SakuraExperience {
     this.noLastPos = null;
     this.currentStageEl = null;
 
+    this._onViewportChange = () => this._clampFloatingNo();
+    window.addEventListener('resize', this._onViewportChange);
+    window.addEventListener('orientationchange', this._onViewportChange);
+    window.visualViewport?.addEventListener('resize', this._onViewportChange);
+
     this._renderSoundPill();
     this._showIntro();
+  }
+
+  _clampFloatingNo() {
+    if (!this.floatingNoBtn) return;
+    const vp = getSafeViewport();
+    const rect = this.floatingNoBtn.getBoundingClientRect();
+    const pad = 14;
+    const topSafe = Math.max(vp.top + 68, (this.soundPill?.getBoundingClientRect().bottom || 54) + 12);
+    const maxX = Math.max(vp.left + pad, vp.left + vp.width - rect.width - pad);
+    const maxY = Math.max(topSafe, vp.top + vp.height - rect.height - pad);
+    const x = Math.min(maxX, Math.max(vp.left + pad, rect.left));
+    const y = Math.min(maxY, Math.max(topSafe, rect.top));
+    this.floatingNoBtn.style.left = `${Math.round(x)}px`;
+    this.floatingNoBtn.style.top = `${Math.round(y)}px`;
+    this.noLastPos = { x, y };
   }
 
   _renderSoundPill() {
@@ -354,19 +396,19 @@ class SakuraExperience {
     attachGlassTilt(card, 6.5);
 
     const pickSafeRandomPosition = (btnW, btnH) => {
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
-      const pad = 20;
-      const topSafe = 74; // Keep clear of ambient sound pill
+      const vp = getSafeViewport();
+      const pad = vp.width < 480 ? 14 : 20;
+      const pillBottom = this.soundPill?.getBoundingClientRect().bottom || 56;
+      const topSafe = Math.max(vp.top + pad, pillBottom + 14);
       const yesRect = yesBtn.getBoundingClientRect();
-      const cardTitleRect = card.getBoundingClientRect();
+      const cardRect = card.getBoundingClientRect();
 
-      const minX = pad;
-      const maxX = Math.max(pad, vw - btnW - pad);
+      const minX = vp.left + pad;
+      const maxX = Math.max(minX, vp.left + vp.width - btnW - pad);
       const minY = topSafe;
-      const maxY = Math.max(topSafe, vh - btnH - pad);
+      const maxY = Math.max(minY, vp.top + vp.height - btnH - pad);
 
-      const overlaps = (x, y, r, buffer = 22) =>
+      const overlaps = (x, y, r, buffer = 20) =>
         !(
           x + btnW + buffer < r.left ||
           x - buffer > r.right ||
@@ -374,28 +416,28 @@ class SakuraExperience {
           y - buffer > r.bottom
         );
 
-      let chosen = { x: minX, y: minY };
-      for (let attempt = 0; attempt < 60; attempt++) {
+      let chosen = { x: minX, y: maxY };
+      for (let attempt = 0; attempt < 70; attempt++) {
         const x = minX + Math.random() * (maxX - minX);
         const y = minY + Math.random() * (maxY - minY);
 
-        if (overlaps(x, y, yesRect, 26)) continue;
-        // Avoid covering the middle of the question text when space allows
-        if (attempt < 35 && overlaps(x, y, cardTitleRect, -6)) continue;
-        // Make sure it visibly jumps away from its previous position
+        if (overlaps(x, y, yesRect, 22)) continue;
+        // Prefer staying clear of the question card text on wider screens; allow closer edge spots on compact phones
+        if (attempt < 40 && overlaps(x, y, cardRect, vp.width < 480 ? -10 : -4)) continue;
+        // Ensure a visible jump from the previous spot
         if (this.noLastPos) {
           const dist = Math.hypot(x - this.noLastPos.x, y - this.noLastPos.y);
-          if (dist < Math.min(vw, vh) * 0.28) continue;
+          if (dist < Math.min(vp.width, vp.height) * 0.24) continue;
         }
         chosen = { x, y };
         break;
       }
 
-      // Final guaranteed fallback that still clears the Yes button
-      if (overlaps(chosen.x, chosen.y, yesRect, 12)) {
+      // Guaranteed fallback clear of the Yes button
+      if (overlaps(chosen.x, chosen.y, yesRect, 10)) {
         chosen = {
-          x: yesRect.left > vw / 2 ? minX : maxX,
-          y: yesRect.top > vh / 2 ? minY : maxY,
+          x: yesRect.left > vp.left + vp.width / 2 ? minX : maxX,
+          y: yesRect.top > vp.top + vp.height / 2 ? minY : maxY,
         };
       }
       return chosen;

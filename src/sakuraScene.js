@@ -244,7 +244,13 @@ export class SakuraScene {
     this.scene = new THREE.Scene();
     this.scene.fog = new THREE.FogExp2(MOODS.intro.fog.getHex(), MOODS.intro.fogDensity);
 
-    this.camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 140);
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    this.aspect = w / Math.max(1, h);
+    this.isPortrait = this.aspect < 0.85;
+    const fov = this._computeFov(this.aspect);
+
+    this.camera = new THREE.PerspectiveCamera(fov, this.aspect, 0.1, 140);
     this.camera.position.copy(MOODS.intro.camPos);
     this.camera.lookAt(MOODS.intro.camLook);
 
@@ -254,10 +260,25 @@ export class SakuraScene {
       powerPreference: 'high-performance',
     });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    this.renderer.setSize(window.innerWidth, window.innerHeight);
+    this.renderer.setSize(w, h);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = MOODS.intro.exposure;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+  }
+
+  _computeFov(aspect) {
+    if (aspect < 0.62) return 58;
+    if (aspect < 0.85) return 54;
+    if (aspect < 1.15) return 50;
+    return 48;
+  }
+
+  _getResponsiveCamOffset() {
+    // Pull back slightly on portrait phones & tablets so the sweeping sakura tree + moon stay framed
+    if (this.aspect < 0.62) return { zAdd: 3.4, xShift: -0.9, yShift: 0.35 };
+    if (this.aspect < 0.85) return { zAdd: 2.3, xShift: -0.55, yShift: 0.2 };
+    if (this.aspect < 1.15) return { zAdd: 1.0, xShift: -0.2, yShift: 0.08 };
+    return { zAdd: 0, xShift: 0, yShift: 0 };
   }
 
   _initSkyDome() {
@@ -812,9 +833,14 @@ export class SakuraScene {
 
   _bindEvents() {
     this._onResize = () => {
-      this.camera.aspect = window.innerWidth / window.innerHeight;
+      const w = window.innerWidth;
+      const h = Math.max(1, window.innerHeight);
+      this.aspect = w / h;
+      this.isPortrait = this.aspect < 0.85;
+      this.camera.aspect = this.aspect;
+      this.camera.fov = this._computeFov(this.aspect);
       this.camera.updateProjectionMatrix();
-      this.renderer.setSize(window.innerWidth, window.innerHeight);
+      this.renderer.setSize(w, h);
       this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     };
 
@@ -824,8 +850,18 @@ export class SakuraScene {
       this.pointer.set(nx, ny);
     };
 
+    this._onTouchMove = (e) => {
+      const t = e.touches?.[0];
+      if (!t) return;
+      const nx = (t.clientX / window.innerWidth) * 2 - 1;
+      const ny = -(t.clientY / window.innerHeight) * 2 + 1;
+      this.pointer.set(nx, ny);
+    };
+
     window.addEventListener('resize', this._onResize);
+    window.addEventListener('orientationchange', this._onResize);
     window.addEventListener('pointermove', this._onPointerMove, { passive: true });
+    window.addEventListener('touchmove', this._onTouchMove, { passive: true });
   }
 
   setMood(name) {
@@ -918,18 +954,19 @@ export class SakuraScene {
     this.blossomMat.emissiveIntensity = this.currentMood.blossomGlow;
     this.renderer.toneMappingExposure = this.currentMood.exposure;
 
-    // Gentle camera breathing + smooth pointer parallax
+    // Gentle camera breathing + smooth pointer parallax + responsive device framing
     this.smoothPointer.lerp(this.pointer, 1 - Math.exp(-dt * 3.5));
-    const swayX = Math.sin(this.elapsed * 0.24) * 0.28 + this.smoothPointer.x * 0.82;
-    const swayY = Math.cos(this.elapsed * 0.19) * 0.14 + this.smoothPointer.y * 0.44;
+    const resp = this._getResponsiveCamOffset();
+    const swayX = Math.sin(this.elapsed * 0.24) * 0.28 + this.smoothPointer.x * (this.isPortrait ? 0.45 : 0.82);
+    const swayY = Math.cos(this.elapsed * 0.19) * 0.14 + this.smoothPointer.y * (this.isPortrait ? 0.28 : 0.44);
     this.camera.position.set(
-      this.currentMood.camPos.x + swayX,
-      this.currentMood.camPos.y + swayY,
-      this.currentMood.camPos.z
+      this.currentMood.camPos.x + resp.xShift + swayX,
+      this.currentMood.camPos.y + resp.yShift + swayY,
+      this.currentMood.camPos.z + resp.zAdd
     );
     this.camera.lookAt(
-      this.currentMood.camLook.x + this.smoothPointer.x * 0.25,
-      this.currentMood.camLook.y + this.smoothPointer.y * 0.14,
+      this.currentMood.camLook.x + resp.xShift * 0.35 + this.smoothPointer.x * 0.25,
+      this.currentMood.camLook.y + resp.yShift * 0.35 + this.smoothPointer.y * 0.14,
       this.currentMood.camLook.z
     );
 
@@ -1044,7 +1081,9 @@ export class SakuraScene {
   dispose() {
     cancelAnimationFrame(this._raf);
     window.removeEventListener('resize', this._onResize);
+    window.removeEventListener('orientationchange', this._onResize);
     window.removeEventListener('pointermove', this._onPointerMove);
+    window.removeEventListener('touchmove', this._onTouchMove);
     this.renderer.dispose();
   }
 }
