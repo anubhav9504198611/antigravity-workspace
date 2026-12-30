@@ -589,16 +589,6 @@ body {
   background: #0d0614;
 }
 
-.unmute-overlay {
-  position: absolute;
-  bottom: 18px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 5;
-  padding: 10px 20px;
-  font-size: 0.85rem;
-}
-
 .video-controls {
   display: flex;
   align-items: center;

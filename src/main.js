@@ -236,10 +236,6 @@ class SakuraExperience {
             playsinline
             preload="auto"
           ></video>
-          <button type="button" class="liquid-btn unmute-overlay" id="unmute-btn" hidden>
-            ${ICONS.volOn}
-            <span>Tap for sound</span>
-          </button>
         </div>
         <div class="video-controls">
           <button type="button" class="ctrl-icon-btn" id="play-toggle" aria-label="Play or pause">
@@ -259,7 +255,6 @@ class SakuraExperience {
     const video = stage.querySelector('#surprise-video');
     const playToggle = stage.querySelector('#play-toggle');
     const muteToggle = stage.querySelector('#mute-toggle');
-    const unmuteBtn = stage.querySelector('#unmute-btn');
     const progressTrack = stage.querySelector('#progress-track');
     const progressFill = stage.querySelector('#progress-fill');
     const timeLabel = stage.querySelector('#time-label');
@@ -303,13 +298,6 @@ class SakuraExperience {
 
     muteToggle.addEventListener('click', () => {
       video.muted = !video.muted;
-      unmuteBtn.hidden = true;
-    });
-
-    unmuteBtn.addEventListener('click', () => {
-      video.muted = false;
-      unmuteBtn.hidden = true;
-      video.play().catch(() => {});
     });
 
     progressTrack.addEventListener('click', (e) => {
@@ -330,7 +318,6 @@ class SakuraExperience {
       playPromise.catch(() => {
         // Fallback if browser enforces muted autoplay
         video.muted = true;
-        unmuteBtn.hidden = false;
         video.play().catch(() => {});
       });
     }
