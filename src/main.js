@@ -5,19 +5,19 @@ import { AmbientAudio } from './ambientAudio.js';
 
 const SAKURA_SVG = `
   <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-    <g fill="url(#sakuraGrad)" stroke="rgba(255,255,255,0.65)" stroke-width="0.9">
+    <g fill="url(#sakuraGrad)" stroke="rgba(255,255,255,0.72)" stroke-width="0.9">
       <path d="M32 30 C24 20 20 10 27 6 C29.5 4.8 31 8 32 10 C33 8 34.5 4.8 37 6 C44 10 40 20 32 30Z"/>
       <path d="M32 30 C24 20 20 10 27 6 C29.5 4.8 31 8 32 10 C33 8 34.5 4.8 37 6 C44 10 40 20 32 30Z" transform="rotate(72 32 32)"/>
       <path d="M32 30 C24 20 20 10 27 6 C29.5 4.8 31 8 32 10 C33 8 34.5 4.8 37 6 C44 10 40 20 32 30Z" transform="rotate(144 32 32)"/>
       <path d="M32 30 C24 20 20 10 27 6 C29.5 4.8 31 8 32 10 C33 8 34.5 4.8 37 6 C44 10 40 20 32 30Z" transform="rotate(216 32 32)"/>
       <path d="M32 30 C24 20 20 10 27 6 C29.5 4.8 31 8 32 10 C33 8 34.5 4.8 37 6 C44 10 40 20 32 30Z" transform="rotate(288 32 32)"/>
     </g>
-    <circle cx="32" cy="32" r="4.2" fill="#ffe8be"/>
+    <circle cx="32" cy="32" r="4.4" fill="#ffe4f2"/>
     <defs>
       <radialGradient id="sakuraGrad" cx="50%" cy="50%" r="55%">
-        <stop offset="0%" stop-color="#fff8fb"/>
-        <stop offset="65%" stop-color="#ffc2da"/>
-        <stop offset="100%" stop-color="#ff8fb8"/>
+        <stop offset="0%" stop-color="#fff8fc"/>
+        <stop offset="52%" stop-color="#ffb6c1"/>
+        <stop offset="100%" stop-color="#ff1493"/>
       </radialGradient>
     </defs>
   </svg>
@@ -33,6 +33,42 @@ const ICONS = {
   heart: `<svg class="cta-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`,
 };
 
+/** Styled DeepPink × LightPink headline markup while keeping exact question words. */
+function styleQuestionText(id, fallback) {
+  if (id === 'happy') {
+    return `<span class="q-small">Are you</span> <span class="q-big">happy</span> <span class="q-small">with me</span><br/><span class="q-small">this year?</span>`;
+  }
+  if (id === 'love') {
+    return `<span class="q-small">Do you</span> <span class="q-big">really love</span> <span class="q-small">me?</span>`;
+  }
+  return fallback;
+}
+
+/** Gently highlight poetic key phrases in DeepPink/LightPink inside the finale note. */
+function styleNoteParagraph(text, idx) {
+  if (idx === 0) {
+    return text
+      .replace('softest, brightest part', '<span class="accent-deep">softest, brightest part</span>')
+      .replace('memory worth keeping', '<span class="accent-light">memory worth keeping</span>');
+  }
+  if (idx === 1) {
+    return text
+      .replace('feels like home', '<span class="accent-light">feels like home</span>')
+      .replace('easiest and most wonderful thing', '<span class="accent-deep">easiest and most wonderful thing</span>');
+  }
+  if (idx === 2) {
+    return text
+      .replace('cherry blossoms blooming', '<span class="accent-deep">cherry blossoms blooming</span>')
+      .replace('choosing each other', '<span class="accent-light">choosing each other</span>');
+  }
+  if (idx === 3) {
+    return text
+      .replace('favorite place in the whole world', '<span class="accent-deep">favorite place in the whole world</span>')
+      .replace('right beside you', '<span class="accent-light">right beside you</span>');
+  }
+  return text;
+}
+
 function formatTime(sec) {
   if (!Number.isFinite(sec) || sec < 0) return '0:00';
   const m = Math.floor(sec / 60);
@@ -40,11 +76,8 @@ function formatTime(sec) {
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
-/** Add subtle 3D tilt + cursor-tracking liquid specular glow on desktop/pointer devices. */
 function attachGlassTilt(el, maxTilt = 7) {
-  if (window.matchMedia('(hover: none) and (pointer: coarse)').matches) {
-    return;
-  }
+  if (window.matchMedia('(hover: none) and (pointer: coarse)').matches) return;
   const onMove = (e) => {
     const rect = el.getBoundingClientRect();
     const px = (e.clientX - rect.left) / rect.width;
@@ -64,7 +97,6 @@ function attachGlassTilt(el, maxTilt = 7) {
   el.addEventListener('pointerleave', onLeave);
 }
 
-/** Spawn soft radial ripple inside any liquid glass button on click/tap. */
 function attachButtonRipple(root = document) {
   root.addEventListener('pointerdown', (e) => {
     const btn = e.target.closest?.('.liquid-btn');
@@ -82,46 +114,32 @@ function attachButtonRipple(root = document) {
   });
 }
 
-/** Spawn delicate floating sparkle/blossom puffs rising from any screen point. */
 function spawnMicroPuffs(x, y, count = 6, glyphs = ['✦', '❀', '✿', '♡']) {
   for (let i = 0; i < count; i++) {
     const el = document.createElement('span');
     el.className = 'tap-puff';
     el.textContent = glyphs[i % glyphs.length];
     const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.55;
-    const dist = 36 + Math.random() * 62;
-    const dx = Math.cos(angle) * dist;
-    const dy = Math.sin(angle) * dist - 34;
+    const dist = 36 + Math.random() * 68;
     el.style.left = `${x}px`;
     el.style.top = `${y}px`;
-    el.style.fontSize = `${11 + Math.random() * 9}px`;
-    el.style.setProperty('--dx', `${dx.toFixed(1)}px`);
-    el.style.setProperty('--dy', `${dy.toFixed(1)}px`);
-    el.style.setProperty('--sc', (0.75 + Math.random() * 0.6).toFixed(2));
-    el.style.setProperty('--rot', `${Math.round((Math.random() - 0.5) * 260)}deg`);
-    el.style.setProperty('--dur', `${(0.8 + Math.random() * 0.45).toFixed(2)}s`);
+    el.style.fontSize = `${12 + Math.random() * 10}px`;
+    el.style.setProperty('--dx', `${(Math.cos(angle) * dist).toFixed(1)}px`);
+    el.style.setProperty('--dy', `${(Math.sin(angle) * dist - 36).toFixed(1)}px`);
+    el.style.setProperty('--sc', (0.78 + Math.random() * 0.65).toFixed(2));
+    el.style.setProperty('--rot', `${Math.round((Math.random() - 0.5) * 280)}deg`);
+    el.style.setProperty('--dur', `${(0.82 + Math.random() * 0.48).toFixed(2)}s`);
     document.body.appendChild(el);
-    setTimeout(() => el.remove(), 1350);
+    setTimeout(() => el.remove(), 1400);
   }
 }
 
-/** Return the visible viewport box (handles mobile browser chrome / URL bars cleanly). */
 function getSafeViewport() {
   const vv = window.visualViewport;
   if (vv) {
-    return {
-      left: vv.offsetLeft,
-      top: vv.offsetTop,
-      width: vv.width,
-      height: vv.height,
-    };
+    return { left: vv.offsetLeft, top: vv.offsetTop, width: vv.width, height: vv.height };
   }
-  return {
-    left: 0,
-    top: 0,
-    width: window.innerWidth,
-    height: window.innerHeight,
-  };
+  return { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight };
 }
 
 class SakuraExperience {
@@ -129,9 +147,11 @@ class SakuraExperience {
     this.app = document.getElementById('app');
     this.scene = new SakuraScene(document.getElementById('sakura-canvas'));
     this.audio = new AmbientAudio();
+    this.bloomEl = document.getElementById('transition-bloom');
+    this.themeLayers = Array.from(document.querySelectorAll('[data-theme-layer]'));
 
     this.state = {
-      screen: 'intro', // 'intro' | 'video' | 'question' | 'note'
+      screen: 'intro',
       questionIndex: 0,
       noClicks: 0,
       noGone: false,
@@ -141,28 +161,85 @@ class SakuraExperience {
     this.floatingNoBtn = null;
     this.noLastPos = null;
     this.currentStageEl = null;
+    this._lastTrailTime = 0;
 
     this._onViewportChange = () => this._clampFloatingNo();
     window.addEventListener('resize', this._onViewportChange);
     window.addEventListener('orientationchange', this._onViewportChange);
     window.visualViewport?.addEventListener('resize', this._onViewportChange);
 
-    // Interactive button ripples & tap-anywhere 3D blossom bursts on open sky/pond
     attachButtonRipple(document);
+
+    // Interactive cursor/touch sparkle trail (DeepPink × LightPink)
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      document.addEventListener(
+        'pointermove',
+        (e) => {
+          if (this.state.screen === 'video') return;
+          const now = performance.now();
+          if (now - this._lastTrailTime < 52) return;
+          this._lastTrailTime = now;
+          const dot = document.createElement('span');
+          dot.className = 'cursor-spark';
+          dot.style.left = `${e.clientX}px`;
+          dot.style.top = `${e.clientY}px`;
+          document.body.appendChild(dot);
+          setTimeout(() => dot.remove(), 700);
+        },
+        { passive: true }
+      );
+    }
+
+    // Tap anywhere on empty backdrop for 3D blossom burst
     document.addEventListener('pointerdown', (e) => {
       if (this.state.screen === 'video') return;
       if (e.target.closest?.('button, .liquid-card, .sound-pill, video')) return;
-      const sx = e.clientX / Math.max(1, window.innerWidth);
-      const sy = e.clientY / Math.max(1, window.innerHeight);
-      this.scene.triggerBurst(sx, sy, 26, 0.85, 'sakura');
-      spawnMicroPuffs(e.clientX, e.clientY, 5, ['❀', '✦', '✿']);
-      if (this.state.audioOn) {
-        this.audio.playPop();
+      this.scene.triggerBurst(
+        e.clientX / Math.max(1, window.innerWidth),
+        e.clientY / Math.max(1, window.innerHeight),
+        32,
+        0.95,
+        'sakura'
+      );
+      spawnMicroPuffs(e.clientX, e.clientY, 6, ['❀', '✦', '♡', '✿']);
+      if (this.state.audioOn) this.audio.playPop();
+    });
+
+    // Ensure all background theme videos play cleanly right away
+    this._ensureThemeVideosPlaying();
+    this._renderSoundPill();
+    this._showIntro();
+  }
+
+  _ensureThemeVideosPlaying() {
+    this.themeLayers.forEach((layer) => {
+      layer.querySelectorAll('video').forEach((v) => {
+        v.muted = true;
+        v.play().catch(() => {});
+      });
+    });
+  }
+
+  _setThemeBackdrop(mood) {
+    document.body.dataset.theme = mood;
+    const activeLayerKey = mood === 'video' ? 'intro' : mood;
+    this.themeLayers.forEach((layer) => {
+      const match = layer.dataset.themeLayer === activeLayerKey;
+      layer.classList.toggle('is-active', match);
+      if (match) {
+        layer.querySelectorAll('video').forEach((v) => {
+          v.muted = true;
+          v.play().catch(() => {});
+        });
       }
     });
 
-    this._renderSoundPill();
-    this._showIntro();
+    // Subtle cinematic pink-pearl bloom flash on transitions
+    if (this.bloomEl && this.currentStageEl) {
+      this.bloomEl.classList.remove('is-flashing');
+      void this.bloomEl.offsetWidth;
+      this.bloomEl.classList.add('is-flashing');
+    }
   }
 
   _clampFloatingNo() {
@@ -190,9 +267,7 @@ class SakuraExperience {
       this.state.audioOn = !this.state.audioOn;
       this.audio.setEnabled(this.state.audioOn);
       pill.classList.toggle('active', this.state.audioOn);
-      if (this.state.audioOn && this.state.screen !== 'video') {
-        this.audio.playSparkle();
-      }
+      if (this.state.audioOn && this.state.screen !== 'video') this.audio.playSparkle();
     });
     document.body.appendChild(pill);
     this.soundPill = pill;
@@ -206,8 +281,9 @@ class SakuraExperience {
     this.noLastPos = null;
   }
 
-  async _swapStage(nextEl, mood, leaveDelay = 360) {
+  _swapStage(nextEl, mood, leaveDelay = 340) {
     this._cleanupFloatingNo();
+    this._setThemeBackdrop(mood);
     this.scene.setMood(mood);
 
     const prev = this.currentStageEl;
@@ -216,18 +292,15 @@ class SakuraExperience {
     if (prev) {
       prev.classList.add('is-leaving');
       prev.classList.remove('is-active');
-      setTimeout(() => prev.remove(), Math.max(leaveDelay, 460));
+      setTimeout(() => prev.remove(), Math.max(leaveDelay, 420));
     }
 
-    // Force layout flush so CSS transitions always trigger reliably
     void nextEl.offsetWidth;
-    requestAnimationFrame(() => {
-      nextEl.classList.add('is-active');
-    });
+    requestAnimationFrame(() => nextEl.classList.add('is-active'));
     this.currentStageEl = nextEl;
   }
 
-  /* ---------------------- STAGE 1: INTRO ---------------------- */
+  /* ---------------------- STAGE 1: INTRO (3rd Video Theme) ---------------------- */
   _showIntro() {
     this.state.screen = 'intro';
     this.audio.setDucked(false);
@@ -237,9 +310,14 @@ class SakuraExperience {
     stage.innerHTML = `
       <div class="intro-content">
         <div class="sakura-emblem">${SAKURA_SVG}</div>
-        <p class="eyebrow">${CONFIG.intro.eyebrow}</p>
-        <h1 class="hero-title">${CONFIG.intro.title}</h1>
-        <p class="hero-subtitle">${CONFIG.intro.subtitle}</p>
+        <p class="eyebrow glass-pill-badge">${CONFIG.intro.eyebrow}</p>
+        <h1 class="hero-title">
+          <span class="hero-title-small">Under the</span>
+          <span class="hero-title-big">Blossoms</span>
+        </h1>
+        <p class="hero-subtitle">
+          Before this year fades away, I saved a <span class="accent-deep">quiet moment</span> under <span class="accent-light">falling sakura</span> — just for us.
+        </p>
         <div class="cta-wrap">
           <button type="button" class="liquid-btn cta-hero" id="surprise-btn">
             ${ICONS.sparkle}
@@ -249,19 +327,12 @@ class SakuraExperience {
       </div>
     `;
 
-    const btn = stage.querySelector('#surprise-btn');
-    btn.addEventListener('click', (e) => {
+    stage.querySelector('#surprise-btn').addEventListener('click', (e) => {
       const rect = e.currentTarget.getBoundingClientRect();
       const cx = rect.left + rect.width / 2;
       const cy = rect.top + rect.height / 2;
-      spawnMicroPuffs(cx, cy, 9, ['❀', '✦', '♡', '✿']);
-      this.scene.triggerBurst(
-        cx / window.innerWidth,
-        cy / window.innerHeight,
-        55,
-        1.15,
-        'celebrate'
-      );
+      spawnMicroPuffs(cx, cy, 12, ['❀', '✦', '♡', '✿']);
+      this.scene.triggerBurst(cx / window.innerWidth, cy / window.innerHeight, 68, 1.25, 'celebrate');
       this.audio.playSparkle();
       this._showVideo();
     });
@@ -269,7 +340,7 @@ class SakuraExperience {
     this._swapStage(stage, 'intro');
   }
 
-  /* ---------------------- STAGE 2: SLIDE-UP VIDEO ---------------------- */
+  /* ---------------------- STAGE 2: SLIDE-UP SURPRISE VIDEO ---------------------- */
   _showVideo() {
     this.state.screen = 'video';
     this.audio.setDucked(true);
@@ -288,20 +359,11 @@ class SakuraExperience {
           </button>
         </div>
         <div class="video-frame">
-          <video
-            id="surprise-video"
-            src="${CONFIG.video.src}"
-            playsinline
-            preload="auto"
-          ></video>
+          <video id="surprise-video" src="${CONFIG.video.src}" playsinline preload="auto"></video>
         </div>
         <div class="video-controls">
-          <button type="button" class="ctrl-icon-btn" id="play-toggle" aria-label="Play or pause">
-            ${ICONS.pause}
-          </button>
-          <button type="button" class="ctrl-icon-btn" id="mute-toggle" aria-label="Mute or unmute">
-            ${ICONS.volOn}
-          </button>
+          <button type="button" class="ctrl-icon-btn" id="play-toggle" aria-label="Play or pause">${ICONS.pause}</button>
+          <button type="button" class="ctrl-icon-btn" id="mute-toggle" aria-label="Mute or unmute">${ICONS.volOn}</button>
           <div class="progress-track" id="progress-track" role="slider" aria-label="Video progress">
             <div class="progress-fill" id="progress-fill"></div>
           </div>
@@ -324,7 +386,7 @@ class SakuraExperience {
       advanced = true;
       video.pause();
       this.audio.setDucked(false);
-      this.scene.triggerBurst(0.5, 0.5, 64, 1.25, 'sakura');
+      this.scene.triggerBurst(0.5, 0.5, 72, 1.3, 'celebrate');
       this._showQuestion(0);
     };
 
@@ -336,52 +398,38 @@ class SakuraExperience {
     video.addEventListener('loadedmetadata', () => {
       timeLabel.textContent = `0:00 / ${formatTime(video.duration)}`;
     });
-
     video.addEventListener('timeupdate', () => {
       if (!video.duration) return;
-      const pct = (video.currentTime / video.duration) * 100;
-      progressFill.style.width = `${pct}%`;
+      progressFill.style.width = `${(video.currentTime / video.duration) * 100}%`;
       timeLabel.textContent = `${formatTime(video.currentTime)} / ${formatTime(video.duration)}`;
     });
-
     video.addEventListener('play', syncButtons);
     video.addEventListener('pause', syncButtons);
     video.addEventListener('volumechange', syncButtons);
     video.addEventListener('ended', finishVideo);
 
-    playToggle.addEventListener('click', () => {
-      if (video.paused) video.play().catch(() => {});
-      else video.pause();
-    });
-
-    muteToggle.addEventListener('click', () => {
-      video.muted = !video.muted;
-    });
-
+    playToggle.addEventListener('click', () => (video.paused ? video.play().catch(() => {}) : video.pause()));
+    muteToggle.addEventListener('click', () => { video.muted = !video.muted; });
     progressTrack.addEventListener('click', (e) => {
       if (!video.duration) return;
       const rect = progressTrack.getBoundingClientRect();
-      const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
-      video.currentTime = ratio * video.duration;
+      video.currentTime = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width)) * video.duration;
     });
-
     skipBtn.addEventListener('click', finishVideo);
 
-    this._swapStage(stage, 'video', 450);
+    this._swapStage(stage, 'video', 420);
 
-    // Trigger playback right after slide-up starts (preserves user gesture)
     video.muted = false;
     const playPromise = video.play();
     if (playPromise && typeof playPromise.catch === 'function') {
       playPromise.catch(() => {
-        // Fallback if browser enforces muted autoplay
         video.muted = true;
         video.play().catch(() => {});
       });
     }
   }
 
-  /* ---------------------- STAGE 3: TROLL QUESTIONS ---------------------- */
+  /* ---------------------- STAGE 3: QUESTIONS (2nd Video Theme) ---------------------- */
   _showQuestion(index) {
     this.state.screen = 'question';
     this.state.questionIndex = index;
@@ -390,27 +438,18 @@ class SakuraExperience {
 
     const q = CONFIG.questions[index];
     const maxNo = CONFIG.maxNoClicks;
-
     const dotsHtml = CONFIG.questions
-      .map(
-        (_, i) =>
-          `<span class="step-dot ${i < index ? 'is-done' : i === index ? 'is-current' : ''}"></span>`
-      )
+      .map((_, i) => `<span class="step-dot ${i < index ? 'is-done' : i === index ? 'is-current' : ''}"></span>`)
       .join('');
-
-    const pipsHtml = Array.from({ length: maxNo })
-      .map(() => `<span class="escape-pip"></span>`)
-      .join('');
+    const pipsHtml = Array.from({ length: maxNo }).map(() => `<span class="escape-pip"></span>`).join('');
 
     const stage = document.createElement('section');
     stage.className = 'stage';
     stage.innerHTML = `
       <div class="liquid-card question-card" id="question-card">
-        <div class="step-dots" aria-label="Question ${index + 1} of ${CONFIG.questions.length}">
-          ${dotsHtml}
-        </div>
-        <p class="eyebrow">${q.eyebrow}</p>
-        <h2 class="question-title">${q.text}</h2>
+        <div class="step-dots" aria-label="Question ${index + 1} of ${CONFIG.questions.length}">${dotsHtml}</div>
+        <p class="eyebrow glass-pill-badge">${q.eyebrow}</p>
+        <h2 class="question-title">${styleQuestionText(q.id, q.text)}</h2>
         <p class="question-sub" id="question-sub">${q.subtext}</p>
         <div class="escape-meter" id="escape-meter">
           <span id="escape-label">0 / ${maxNo}</span>
@@ -438,7 +477,7 @@ class SakuraExperience {
     const noBtn = stage.querySelector('#no-btn');
     const noPlaceholder = stage.querySelector('#no-placeholder');
 
-    attachGlassTilt(card, 6.5);
+    attachGlassTilt(card, 7);
 
     const pickSafeRandomPosition = (btnW, btnH) => {
       const vp = getSafeViewport();
@@ -454,31 +493,18 @@ class SakuraExperience {
       const maxY = Math.max(minY, vp.top + vp.height - btnH - pad);
 
       const overlaps = (x, y, r, buffer = 20) =>
-        !(
-          x + btnW + buffer < r.left ||
-          x - buffer > r.right ||
-          y + btnH + buffer < r.top ||
-          y - buffer > r.bottom
-        );
+        !(x + btnW + buffer < r.left || x - buffer > r.right || y + btnH + buffer < r.top || y - buffer > r.bottom);
 
       let chosen = { x: minX, y: maxY };
       for (let attempt = 0; attempt < 70; attempt++) {
         const x = minX + Math.random() * (maxX - minX);
         const y = minY + Math.random() * (maxY - minY);
-
         if (overlaps(x, y, yesRect, 22)) continue;
-        // Prefer staying clear of the question card text on wider screens; allow closer edge spots on compact phones
         if (attempt < 40 && overlaps(x, y, cardRect, vp.width < 480 ? -10 : -4)) continue;
-        // Ensure a visible jump from the previous spot
-        if (this.noLastPos) {
-          const dist = Math.hypot(x - this.noLastPos.x, y - this.noLastPos.y);
-          if (dist < Math.min(vp.width, vp.height) * 0.24) continue;
-        }
+        if (this.noLastPos && Math.hypot(x - this.noLastPos.x, y - this.noLastPos.y) < Math.min(vp.width, vp.height) * 0.24) continue;
         chosen = { x, y };
         break;
       }
-
-      // Guaranteed fallback clear of the Yes button
       if (overlaps(chosen.x, chosen.y, yesRect, 10)) {
         chosen = {
           x: yesRect.left > vp.left + vp.width / 2 ? minX : maxX,
@@ -492,25 +518,19 @@ class SakuraExperience {
       if (this.state.noGone) return;
       this.state.noClicks += 1;
       const n = this.state.noClicks;
-
       const rect = noBtn.getBoundingClientRect();
       const cx = (rect.left + rect.width / 2) / window.innerWidth;
       const cy = (rect.top + rect.height / 2) / window.innerHeight;
 
-      // Update escape meter & cute tease text
       meter.classList.add('is-visible');
       escapeLabel.textContent = `${n} / ${maxNo}`;
       pips.forEach((pip, i) => pip.classList.toggle('filled', i < n));
-
-      // Subtly encourage clicking Yes as No keeps escaping
-      const yesScale = Math.min(1.24, 1 + n * 0.024);
-      yesBtn.style.transform = `scale(${yesScale.toFixed(3)})`;
+      yesBtn.style.transform = `scale(${Math.min(1.24, 1 + n * 0.024).toFixed(3)})`;
 
       if (n >= maxNo) {
-        // 10th click: dissolve No button completely into sakura petals!
         this.state.noGone = true;
-        spawnMicroPuffs(rect.left + rect.width / 2, rect.top + rect.height / 2, 10, ['❀', '✦', '♡']);
-        this.scene.triggerBurst(cx, cy, 88, 1.45, 'celebrate');
+        spawnMicroPuffs(rect.left + rect.width / 2, rect.top + rect.height / 2, 12, ['❀', '✦', '♡', '✿']);
+        this.scene.triggerBurst(cx, cy, 96, 1.5, 'celebrate');
         this.audio.playSparkle();
 
         noBtn.classList.add('no-vanish');
@@ -525,17 +545,15 @@ class SakuraExperience {
           noPlaceholder.classList.remove('is-active');
           yesBtn.style.transform = '';
           yesBtn.classList.add('only-left');
-        }, 210);
+        }, 200);
         return;
       }
 
-      // Clicks 1..9: vanish, burst petals, teleport somewhere else, pop back in!
-      spawnMicroPuffs(rect.left + rect.width / 2, rect.top + rect.height / 2, 5, ['❀', '✦', '✿']);
-      this.scene.triggerBurst(cx, cy, 34, 0.95, 'poof');
+      spawnMicroPuffs(rect.left + rect.width / 2, rect.top + rect.height / 2, 6, ['❀', '✦', '✿']);
+      this.scene.triggerBurst(cx, cy, 38, 1.0, 'poof');
       this.audio.playPop();
 
-      const tease = q.teases[(n - 1) % q.teases.length];
-      sub.textContent = tease;
+      sub.textContent = q.teases[(n - 1) % q.teases.length];
       sub.classList.remove('tease-pop');
       void sub.offsetWidth;
       sub.classList.add('tease-pop');
@@ -543,24 +561,18 @@ class SakuraExperience {
       noBtn.classList.remove('no-appear');
       noBtn.classList.add('no-vanish');
 
-      // Detach to document.body once so it can freely jump across the entire viewport
       setTimeout(() => {
-        if (this.state.noGone || this.state.screen !== 'question' || this.state.questionIndex !== index) {
-          return;
-        }
+        if (this.state.noGone || this.state.screen !== 'question' || this.state.questionIndex !== index) return;
         if (!noBtn.classList.contains('is-floating')) {
           noPlaceholder.classList.add('is-active');
           document.body.appendChild(noBtn);
           noBtn.classList.add('is-floating');
           this.floatingNoBtn = noBtn;
         }
-        const bw = rect.width || 118;
-        const bh = rect.height || 50;
-        const nextPos = pickSafeRandomPosition(bw, bh);
+        const nextPos = pickSafeRandomPosition(rect.width || 122, rect.height || 52);
         this.noLastPos = nextPos;
         noBtn.style.left = `${Math.round(nextPos.x)}px`;
         noBtn.style.top = `${Math.round(nextPos.y)}px`;
-
         noBtn.classList.remove('no-vanish');
         void noBtn.offsetWidth;
         noBtn.classList.add('no-appear');
@@ -571,22 +583,12 @@ class SakuraExperience {
       const rect = e.currentTarget.getBoundingClientRect();
       const cx = rect.left + rect.width / 2;
       const cy = rect.top + rect.height / 2;
-      spawnMicroPuffs(cx, cy, 10, ['♡', '❀', '✦', '✿']);
-      this.scene.triggerBurst(
-        cx / window.innerWidth,
-        cy / window.innerHeight,
-        72,
-        1.35,
-        'celebrate'
-      );
+      spawnMicroPuffs(cx, cy, 12, ['♡', '❀', '✦', '✿']);
+      this.scene.triggerBurst(cx / window.innerWidth, cy / window.innerHeight, 78, 1.4, 'celebrate');
       this.audio.playSparkle();
       this._cleanupFloatingNo();
-
-      if (index + 1 < CONFIG.questions.length) {
-        this._showQuestion(index + 1);
-      } else {
-        this._showNote();
-      }
+      if (index + 1 < CONFIG.questions.length) this._showQuestion(index + 1);
+      else this._showNote();
     };
 
     noBtn.addEventListener('click', handleNoClick);
@@ -595,12 +597,12 @@ class SakuraExperience {
     this._swapStage(stage, 'questions');
   }
 
-  /* ---------------------- STAGE 4: SPECIAL NOTE FINALE ---------------------- */
+  /* ---------------------- STAGE 4: NOTE FINALE (1st Video Theme — Queen & King) ---------------------- */
   _showNote() {
     this.state.screen = 'note';
 
     const paragraphsHtml = CONFIG.note.paragraphs
-      .map((p) => `<p class="note-paragraph">${p}</p>`)
+      .map((p, i) => `<p class="note-paragraph">${styleNoteParagraph(p, i)}</p>`)
       .join('');
 
     const stage = document.createElement('section');
@@ -609,15 +611,13 @@ class SakuraExperience {
       <article class="liquid-card note-card" id="note-card">
         <div class="note-corner top-right">${SAKURA_SVG}</div>
         <div class="note-corner bottom-left">${SAKURA_SVG}</div>
-        <p class="eyebrow note-eyebrow">${CONFIG.note.eyebrow}</p>
+        <p class="eyebrow glass-pill-badge note-eyebrow">${CONFIG.note.eyebrow}</p>
         <h2 class="note-title">${CONFIG.note.title}</h2>
-        <div class="note-divider"></div>
-        <div class="note-body">
-          ${paragraphsHtml}
-        </div>
+        <div class="note-star-divider" aria-hidden="true"><span></span><b>✦</b><span></span></div>
+        <div class="note-body">${paragraphsHtml}</div>
         <div class="note-sign" id="note-sign">
           <p class="note-closing">${CONFIG.note.closing}</p>
-          <p class="note-signature">${CONFIG.note.signature}</p>
+          <p class="note-signature">With all my heart <span class="em-plain">❤️</span></p>
         </div>
         <div class="note-actions" id="note-actions">
           <button type="button" class="liquid-btn btn-subtle" id="rewatch-btn">
@@ -632,36 +632,31 @@ class SakuraExperience {
       </article>
     `;
 
-    attachGlassTilt(stage.querySelector('#note-card'), 4.2);
+    attachGlassTilt(stage.querySelector('#note-card'), 5);
 
-    stage.querySelector('#rewatch-btn').addEventListener('click', () => {
-      this._showVideo();
-    });
+    stage.querySelector('#rewatch-btn').addEventListener('click', () => this._showVideo());
     stage.querySelector('#replay-btn').addEventListener('click', () => {
-      this.scene.triggerBurst(0.5, 0.5, 52, 1.15, 'celebrate');
+      this.scene.triggerBurst(0.5, 0.5, 64, 1.25, 'celebrate');
       this._showIntro();
     });
 
     this._swapStage(stage, 'note');
 
-    // Grand celebratory sakura shower & floating heart sparkles
+    // Grand celebratory sakura & starlight fountains flanking the Queen & King
     setTimeout(() => {
-      this.scene.triggerBurst(0.28, 0.32, 48, 1.25, 'celebrate');
-      spawnMicroPuffs(window.innerWidth * 0.28, window.innerHeight * 0.32, 6, ['♡', '❀', '✦']);
+      this.scene.triggerBurst(0.24, 0.34, 54, 1.3, 'celebrate');
+      spawnMicroPuffs(window.innerWidth * 0.24, window.innerHeight * 0.34, 8, ['♡', '✦', '❀']);
     }, 220);
     setTimeout(() => {
-      this.scene.triggerBurst(0.72, 0.36, 48, 1.25, 'celebrate');
-      spawnMicroPuffs(window.innerWidth * 0.72, window.innerHeight * 0.36, 6, ['♡', '✿', '✦']);
-    }, 520);
+      this.scene.triggerBurst(0.76, 0.34, 54, 1.3, 'celebrate');
+      spawnMicroPuffs(window.innerWidth * 0.76, window.innerHeight * 0.34, 8, ['♡', '✦', '✿']);
+    }, 540);
 
-    // Gentle staggered reveal of the love note
     const paras = stage.querySelectorAll('.note-paragraph');
-    paras.forEach((el, i) => {
-      setTimeout(() => el.classList.add('revealed'), 450 + i * 480);
-    });
-    const signDelay = 450 + paras.length * 480 + 250;
+    paras.forEach((el, i) => setTimeout(() => el.classList.add('revealed'), 420 + i * 420));
+    const signDelay = 420 + paras.length * 420 + 220;
     setTimeout(() => stage.querySelector('#note-sign')?.classList.add('revealed'), signDelay);
-    setTimeout(() => stage.querySelector('#note-actions')?.classList.add('revealed'), signDelay + 380);
+    setTimeout(() => stage.querySelector('#note-actions')?.classList.add('revealed'), signDelay + 340);
   }
 }
 
