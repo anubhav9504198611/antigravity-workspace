@@ -20,6 +20,45 @@
     />
   </head>
   <body data-theme="intro">
+    <!-- Frame-0 Theme Loading Screen (pure GPU transform + opacity, removed cleanly once ready) -->
+    <div id="app-loader" class="app-loader" role="status" aria-live="polite" aria-label="Loading Under the Blossoms">
+      <div class="loader-petals" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span><span></span>
+      </div>
+      <div class="loader-inner">
+        <div class="loader-blossom" aria-hidden="true">
+          <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <g fill="url(#loaderSakuraGrad)" stroke="rgba(255,255,255,0.75)" stroke-width="0.9">
+              <path d="M32 30 C24 20 20 10 27 6 C29.5 4.8 31 8 32 10 C33 8 34.5 4.8 37 6 C44 10 40 20 32 30Z"/>
+              <path d="M32 30 C24 20 20 10 27 6 C29.5 4.8 31 8 32 10 C33 8 34.5 4.8 37 6 C44 10 40 20 32 30Z" transform="rotate(72 32 32)"/>
+              <path d="M32 30 C24 20 20 10 27 6 C29.5 4.8 31 8 32 10 C33 8 34.5 4.8 37 6 C44 10 40 20 32 30Z" transform="rotate(144 32 32)"/>
+              <path d="M32 30 C24 20 20 10 27 6 C29.5 4.8 31 8 32 10 C33 8 34.5 4.8 37 6 C44 10 40 20 32 30Z" transform="rotate(216 32 32)"/>
+              <path d="M32 30 C24 20 20 10 27 6 C29.5 4.8 31 8 32 10 C33 8 34.5 4.8 37 6 C44 10 40 20 32 30Z" transform="rotate(288 32 32)"/>
+            </g>
+            <circle cx="32" cy="32" r="4.6" fill="#ffe6f2"/>
+            <defs>
+              <radialGradient id="loaderSakuraGrad" cx="50%" cy="50%" r="55%">
+                <stop offset="0%" stop-color="#fff8fc"/>
+                <stop offset="52%" stop-color="#ffb6c1"/>
+                <stop offset="100%" stop-color="#ff1493"/>
+              </radialGradient>
+            </defs>
+          </svg>
+        </div>
+        <div class="loader-title">
+          <span class="loader-title-small">Under the</span>
+          <span class="loader-title-big">Blossoms</span>
+        </div>
+        <div class="loader-bar-track" aria-hidden="true">
+          <div class="loader-bar-fill" id="loader-bar-fill"></div>
+        </div>
+        <div class="loader-meta">
+          <span class="loader-status" id="loader-status">Gathering falling petals…</span>
+          <span class="loader-pct" id="loader-pct">0%</span>
+        </div>
+      </div>
+    </div>
+
     <!-- Dedicated looping theme video backdrops (only active layer decodes) -->
     <div id="theme-backdrop" aria-hidden="true">
       <div class="theme-layer theme-layer--intro is-active" data-theme-layer="intro">

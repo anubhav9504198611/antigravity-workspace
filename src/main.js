@@ -243,7 +243,74 @@ class SakuraExperience {
 
     this._renderSoundPill();
     this._showIntro();
+    this._runLoader();
     this._scheduleVideoWarmup();
+  }
+
+  /** Smooth real-milestone loading screen controller (never stuck, zero overhead once gone). */
+  _runLoader() {
+    const loader = document.getElementById('app-loader');
+    const bar = document.getElementById('loader-bar-fill');
+    const statusEl = document.getElementById('loader-status');
+    const pctEl = document.getElementById('loader-pct');
+    if (!loader) return;
+
+    const startTime = performance.now();
+    let progress = 0.08;
+    let dismissed = false;
+
+    const setProgress = (val, label) => {
+      if (val <= progress) return;
+      progress = Math.min(1, val);
+      if (bar) bar.style.transform = `scaleX(${progress.toFixed(3)}) translateZ(0)`;
+      if (pctEl) pctEl.textContent = `${Math.round(progress * 100)}%`;
+      if (label && statusEl) statusEl.textContent = label;
+    };
+
+    const dismiss = () => {
+      if (dismissed) return;
+      dismissed = true;
+      setProgress(1, 'Welcome under the blossoms ✨');
+      const waitMs = Math.max(0, 1050 - (performance.now() - startTime));
+      setTimeout(() => {
+        loader.classList.add('is-done');
+        setTimeout(() => loader.remove(), 660);
+      }, waitMs);
+    };
+
+    setProgress(0.28, 'Lighting the twilight sky…');
+
+    const introVideo = document.querySelector('.theme-layer--intro video');
+    let fontsDone = false;
+    let videoDone = !introVideo || introVideo.readyState >= 2;
+
+    const checkAll = () => {
+      if (fontsDone && videoDone) dismiss();
+    };
+
+    if (document.fonts?.ready) {
+      document.fonts.ready.then(() => {
+        fontsDone = true;
+        setProgress(videoDone ? 0.92 : 0.62, 'Preparing your surprise…');
+        checkAll();
+      });
+    } else {
+      fontsDone = true;
+    }
+
+    if (!videoDone && introVideo) {
+      const onVidReady = () => {
+        videoDone = true;
+        setProgress(fontsDone ? 0.94 : 0.72, 'Almost ready for you…');
+        checkAll();
+      };
+      introVideo.addEventListener('loadeddata', onVidReady, { once: true });
+      introVideo.addEventListener('canplay', onVidReady, { once: true });
+      introVideo.addEventListener('error', onVidReady, { once: true });
+    }
+
+    // Hard safety fallback so slow cellular connections never linger on the loader
+    setTimeout(dismiss, 2900);
   }
 
   /** Warm up video metadata cleanly during idle time so buttons start fast with zero mid-play stalls. */
