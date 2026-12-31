@@ -51,22 +51,28 @@ body {
 }
 
 /* =====================================================================
-   FRAME-0 10-SECOND BOTANICAL VIDEO LOADING SCREEN (PURE 60FPS GPU)
+   FRAME-0 AESTHETIC HD BOTANICAL VIDEO LOADING SCREEN (PURE 60FPS GPU)
+   Framed near native 720×408 so every vine & blossom renders razor-sharp!
    ===================================================================== */
 .app-loader {
   position: fixed;
   inset: 0;
   z-index: 200;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: flex-end;
-  padding: max(22px, env(safe-area-inset-bottom, 22px)) max(20px, env(safe-area-inset-right, 20px)) max(28px, env(safe-area-inset-bottom, 28px)) max(20px, env(safe-area-inset-left, 20px));
+  justify-content: center;
+  padding:
+    max(18px, env(safe-area-inset-top, 18px))
+    max(18px, env(safe-area-inset-right, 18px))
+    max(20px, env(safe-area-inset-bottom, 20px))
+    max(18px, env(safe-area-inset-left, 18px));
   overflow: hidden;
-  background: #3a1924;
+  background:
+    radial-gradient(ellipse at 50% 48%, rgba(204, 114, 134, 0.34) 0%, rgba(92, 22, 58, 0.42) 38%, rgba(12, 3, 14, 0.98) 78%),
+    #0e030f;
   opacity: 1;
   transform: scale(1) translateZ(0);
-  transition: opacity 0.62s var(--spring), transform 0.72s var(--spring);
+  transition: opacity 0.72s var(--spring), transform 0.85s var(--spring);
   will-change: opacity, transform;
 }
 
@@ -76,79 +82,175 @@ body {
   pointer-events: none;
 }
 
-.loader-video {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center;
-  transform: translateZ(0);
-}
-
-.loader-scrim {
+.loader-petals {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background:
-    radial-gradient(ellipse at 50% 48%, transparent 40%, rgba(28, 6, 20, 0.36) 100%),
-    linear-gradient(to top, rgba(16, 3, 14, 0.78) 0%, rgba(16, 3, 14, 0.18) 28%, transparent 55%);
+  overflow: hidden;
 }
 
-.loader-hud {
+.loader-petals span {
+  position: absolute;
+  top: -22px;
+  width: 13px;
+  height: 9px;
+  border-radius: 75% 10% 75% 10%;
+  background: linear-gradient(135deg, #fff6fb 0%, #ffc2d4 52%, #ff1493 100%);
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: loaderDrift var(--ldur, 6.2s) linear infinite;
+  animation-delay: var(--ldelay, 0s);
+}
+
+.loader-petals span:nth-child(1) { left: 6%;  --ldur: 6.4s; --ldelay: -0.8s; }
+.loader-petals span:nth-child(2) { left: 16%; --ldur: 7.2s; --ldelay: -3.1s; width: 10px; height: 7px; }
+.loader-petals span:nth-child(3) { left: 32%; --ldur: 5.9s; --ldelay: -1.7s; }
+.loader-petals span:nth-child(4) { left: 48%; --ldur: 7.6s; --ldelay: -4.2s; width: 11px; height: 8px; }
+.loader-petals span:nth-child(5) { left: 66%; --ldur: 6.1s; --ldelay: -2.0s; }
+.loader-petals span:nth-child(6) { left: 79%; --ldur: 6.9s; --ldelay: -3.6s; width: 10px; height: 7px; }
+.loader-petals span:nth-child(7) { left: 89%; --ldur: 5.6s; --ldelay: -0.5s; }
+.loader-petals span:nth-child(8) { left: 95%; --ldur: 7.0s; --ldelay: -2.7s; width: 12px; height: 8px; }
+
+@keyframes loaderDrift {
+  0% { transform: translate3d(0, -4vh, 0) rotate(0deg); opacity: 0; }
+  12% { opacity: 0.72; }
+  85% { opacity: 0.65; }
+  100% { transform: translate3d(44px, 108vh, 0) rotate(330deg); opacity: 0; }
+}
+
+.loader-composition {
   position: relative;
   z-index: 2;
-  width: min(92vw, 520px);
-  padding: 14px 20px;
-  border-radius: 26px;
-  background: linear-gradient(145deg, rgba(28, 6, 26, 0.66), rgba(84, 18, 56, 0.42));
-  border: 1px solid rgba(255, 204, 224, 0.42);
-  box-shadow:
-    0 18px 46px rgba(10, 2, 12, 0.5),
-    inset 0 1px 0 rgba(255, 248, 252, 0.62);
   display: flex;
   flex-direction: column;
+  align-items: center;
+  gap: clamp(14px, 2.4vh, 22px);
+  width: 100%;
+  max-width: 760px;
+  animation: loaderEnter 0.85s var(--spring) both;
+}
+
+@keyframes loaderEnter {
+  0% { opacity: 0; transform: translate3d(0, 18px, 0) scale(0.96); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+.loader-crest {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.loader-blossom {
+  width: 44px;
+  height: 44px;
+  will-change: transform;
+  animation: loaderBlossomSpin 9s linear infinite;
+}
+
+.loader-blossom svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+@keyframes loaderBlossomSpin {
+  0% { transform: rotate(0deg) scale(0.96); }
+  50% { transform: rotate(180deg) scale(1.06); }
+  100% { transform: rotate(360deg) scale(0.96); }
+}
+
+.loader-kicker {
+  font-family: var(--font-roman);
+  font-size: clamp(0.62rem, 1.4vw, 0.74rem);
+  font-weight: 500;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: rgba(255, 214, 232, 0.86);
+  text-align: center;
+}
+
+/* Native 720×408 cinema card — sharp HD on laptops, uncropped full frame on phones! */
+.loader-stage-frame {
+  position: relative;
+  width: min(92vw, 720px);
+  aspect-ratio: 720 / 408;
+  border-radius: clamp(20px, 3vw, 30px);
+  overflow: hidden;
+  padding: 2px;
+  background: linear-gradient(135deg, rgba(255, 245, 250, 0.82), rgba(255, 182, 193, 0.45) 35%, rgba(255, 20, 147, 0.72) 68%, rgba(255, 224, 238, 0.65));
+  box-shadow:
+    0 28px 72px rgba(4, 1, 10, 0.68),
+    0 0 62px rgba(255, 105, 180, 0.26);
+}
+
+.loader-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: clamp(18px, 2.8vw, 28px);
+  object-fit: cover;
+  object-position: center;
+  background: #3d1c27;
+  opacity: 0;
+  filter: contrast(1.06) saturate(1.1);
+  transition: opacity 0.55s ease;
+  transform: translateZ(0);
+}
+
+.loader-video.is-ready {
+  opacity: 1;
+}
+
+.loader-frame-glaze {
+  position: absolute;
+  inset: 2px;
+  border-radius: clamp(18px, 2.8vw, 28px);
+  pointer-events: none;
+  box-shadow: inset 0 0 36px rgba(22, 4, 16, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+.loader-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   gap: 10px;
+  width: 100%;
 }
 
 .loader-brand {
   display: flex;
   align-items: baseline;
   justify-content: center;
-  gap: 8px;
+  gap: 9px;
 }
 
 .loader-title-small {
   font-family: var(--font-editorial);
   font-style: italic;
-  font-size: clamp(1rem, 2.8vw, 1.2rem);
-  letter-spacing: 0.06em;
+  font-size: clamp(1.15rem, 3vw, 1.48rem);
+  letter-spacing: 0.07em;
   color: var(--light-pink);
 }
 
 .loader-title-big {
   font-family: var(--font-script);
-  font-size: clamp(2.1rem, 6.2vw, 2.75rem);
-  line-height: 0.92;
-  padding: 0 10px 2px 4px;
-  background: linear-gradient(115deg, #ffb6c1, #ff1493 42%, #ffe6f2 68%, #ff69b4);
+  font-size: clamp(2.55rem, 7vw, 3.55rem);
+  line-height: 0.9;
+  padding: 2px 14px 4px 4px;
+  background: linear-gradient(115deg, #ffb6c1, #ff1493 40%, #ffe6f2 66%, #ff69b4);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
-.loader-bar-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
 .loader-bar-track {
-  flex: 1;
-  height: 6px;
+  width: min(72vw, 320px);
+  height: 3px;
   border-radius: 999px;
   overflow: hidden;
-  background: rgba(255, 182, 193, 0.24);
+  background: rgba(255, 182, 193, 0.22);
 }
 
 .loader-bar-fill {
@@ -157,38 +259,8 @@ body {
   border-radius: inherit;
   transform-origin: left center;
   transform: scaleX(0) translateZ(0);
-  background: linear-gradient(90deg, #ff1493, #ff69b4, #ffe6f2);
+  background: linear-gradient(90deg, #ff1493, #ff69b4, #fff0f6);
   will-change: transform;
-}
-
-.loader-timer {
-  font-size: 0.76rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  color: var(--light-pink);
-  min-width: 26px;
-  text-align: right;
-}
-
-.loader-skip-btn {
-  border: 1px solid rgba(255, 182, 193, 0.62);
-  border-radius: 999px;
-  padding: 6px 14px;
-  background: linear-gradient(135deg, rgba(168, 18, 98, 0.88), rgba(74, 16, 56, 0.86));
-  color: #fff6fb;
-  text-shadow: 0 1px 6px rgba(10, 2, 12, 0.7);
-  font-family: var(--font-sans);
-  font-size: 0.74rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: transform 0.26s var(--bounce), background 0.22s ease;
-}
-
-.loader-skip-btn:hover {
-  transform: scale(1.06);
-  background: linear-gradient(135deg, rgba(255, 20, 147, 0.56), rgba(255, 182, 193, 0.32));
 }
 
 /* =====================================================================

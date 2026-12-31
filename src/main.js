@@ -269,16 +269,14 @@ class SakuraExperience {
     this._scheduleVideoWarmup();
   }
 
-  /** Full-screen 10-second botanical blossom video loader (pure GPU bar + Skip option). */
+  /** Full HD-framed botanical blossom video loader (no Skip button, no timer). */
   _runLoader() {
     const loader = document.getElementById('app-loader');
     const video = document.getElementById('loader-video');
     const bar = document.getElementById('loader-bar-fill');
-    const timerEl = document.getElementById('loader-timer');
-    const skipBtn = document.getElementById('loader-skip-btn');
     if (!loader) return;
 
-    const DURATION_SEC = 10.0;
+    const FALLBACK_DURATION = 10.05;
     const startMs = performance.now();
     let dismissed = false;
     let rafId = 0;
@@ -288,7 +286,6 @@ class SakuraExperience {
       dismissed = true;
       cancelAnimationFrame(rafId);
       if (bar) bar.style.transform = 'scaleX(1) translateZ(0)';
-      if (timerEl) timerEl.textContent = '0s';
       loader.classList.add('is-done');
       setTimeout(() => {
         if (video) {
@@ -297,20 +294,18 @@ class SakuraExperience {
           video.load();
         }
         loader.remove();
-      }, 680);
+      }, 820);
     };
 
     const tick = () => {
       if (dismissed) return;
       const wallElapsed = (performance.now() - startMs) / 1000;
+      const dur = video && Number.isFinite(video.duration) && video.duration > 1 ? video.duration : FALLBACK_DURATION;
       const vidElapsed = video && Number.isFinite(video.currentTime) && video.currentTime > 0 ? video.currentTime : 0;
-      const elapsed = Math.min(DURATION_SEC, Math.max(vidElapsed, wallElapsed));
-      const pct = elapsed / DURATION_SEC;
+      const pct = Math.min(1, vidElapsed > 0 ? vidElapsed / dur : wallElapsed / dur);
       if (bar) bar.style.transform = `scaleX(${pct.toFixed(4)}) translateZ(0)`;
-      if (timerEl) timerEl.textContent = `${Math.max(0, Math.ceil(DURATION_SEC - elapsed))}s`;
 
-      // Finish smoothly at 10 seconds (or 11s hard fallback)
-      if (elapsed >= DURATION_SEC || wallElapsed >= 11.2) {
+      if (vidElapsed >= dur - 0.08 || wallElapsed >= 11.8) {
         dismiss();
         return;
       }
@@ -318,12 +313,13 @@ class SakuraExperience {
     };
 
     if (video) {
+      const reveal = () => video.classList.add('is-ready');
+      if (video.readyState >= 2) reveal();
+      video.addEventListener('loadeddata', reveal, { once: true });
+      video.addEventListener('canplay', reveal, { once: true });
+      video.addEventListener('ended', dismiss, { once: true });
       video.muted = true;
       video.play().catch(() => {});
-      video.addEventListener('ended', dismiss, { once: true });
-    }
-    if (skipBtn) {
-      skipBtn.addEventListener('click', dismiss, { once: true });
     }
 
     rafId = requestAnimationFrame(tick);
