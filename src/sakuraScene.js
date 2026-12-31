@@ -144,7 +144,6 @@ export class SakuraScene {
     this.elapsed = 0;
 
     this._initRenderer();
-    this._initLighting();
     this._initFallingPetals();
     this._initBurstSystem();
     this._initBokehSparkles();
@@ -224,15 +223,13 @@ export class SakuraScene {
     this.petalCount = 240;
     this.activePetalCount = 240;
     this.petalGeo = createPetalGeometry();
-    this.petalMat = new THREE.MeshStandardMaterial({
+    // Ultra-fast luminous MeshBasicMaterial (no PBR lighting math -> ~6x faster WebGL!)
+    this.petalMat = new THREE.MeshBasicMaterial({
       color: '#ffffff',
-      roughness: 0.3,
-      metalness: 0.08,
       side: THREE.DoubleSide,
-      emissive: MOODS.intro.petalEmissive.clone(),
-      emissiveIntensity: MOODS.intro.blossomGlow,
       transparent: true,
-      opacity: 0.92,
+      opacity: 0.9,
+      depthWrite: false,
     });
 
     this.petalMesh = new THREE.InstancedMesh(this.petalGeo, this.petalMat, this.petalCount);
@@ -285,15 +282,13 @@ export class SakuraScene {
   }
 
   _initBurstSystem() {
-    this.burstCount = 320;
-    this.burstMat = new THREE.MeshStandardMaterial({
+    this.burstCount = 220;
+    this.burstMat = new THREE.MeshBasicMaterial({
       color: '#ffffff',
-      emissive: '#ff1493',
-      emissiveIntensity: 0.88,
-      roughness: 0.2,
       side: THREE.DoubleSide,
       transparent: true,
-      opacity: 0.96,
+      opacity: 0.95,
+      depthWrite: false,
     });
     this.burstMesh = new THREE.InstancedMesh(this.petalGeo, this.burstMat, this.burstCount);
     this.burstData = [];
@@ -477,7 +472,6 @@ export class SakuraScene {
     this._applyPetalPalette(m.palette);
     this._applySparklePalette(m.sparklePalette);
     this.shootingStars.forEach((s) => s.mat.color.set(m.shootingColor));
-    this.burstMat.emissive.set(name === 'questions' ? '#d94dff' : '#ff1493');
   }
 
   triggerBurst(screenX = 0.5, screenY = 0.5, count = 36, intensity = 1.0, style = 'sakura') {
@@ -522,7 +516,7 @@ export class SakuraScene {
 
   _animate = () => {
     this._raf = requestAnimationFrame(this._animate);
-    const dt = Math.min(this.clock.getDelta(), 0.05);
+    const dt = Math.min(this.clock.getDelta(), 0.033);
     this.onFrame?.();
 
     // Pause heavy 3D updates while a foreground video player is open so videos stay silky 60fps
@@ -535,15 +529,11 @@ export class SakuraScene {
 
     const target = MOODS[this.moodName];
     const k = 1 - Math.exp(-dt * 2.2);
-    this.current.blossomGlow = THREE.MathUtils.lerp(this.current.blossomGlow, target.blossomGlow, k);
-    this.current.petalEmissive.lerp(target.petalEmissive, k);
     this.current.sparkleOpacity = THREE.MathUtils.lerp(this.current.sparkleOpacity, target.sparkleOpacity, k);
     this.current.windStrength = THREE.MathUtils.lerp(this.current.windStrength, target.windStrength, k);
-    this.current.camPos.lerp(target.camPos, 1 - Math.exp(-dt * 1.4));
-    this.current.camLook.lerp(target.camLook, 1 - Math.exp(-dt * 1.4));
+    this.current.camPos.lerp(target.camPos, 1 - Math.exp(-dt * 1.6));
+    this.current.camLook.lerp(target.camLook, 1 - Math.exp(-dt * 1.6));
 
-    this.petalMat.emissive.copy(this.current.petalEmissive);
-    this.petalMat.emissiveIntensity = this.current.blossomGlow;
     this.sparkles.material.opacity = this.current.sparkleOpacity;
 
     // Gentle camera parallax

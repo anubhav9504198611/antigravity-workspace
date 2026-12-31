@@ -77,25 +77,45 @@ function formatTime(sec) {
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
-function attachGlassTilt(el, maxTilt = 7) {
+function attachGlassTilt(el, maxTilt = 6) {
   if (window.matchMedia('(hover: none) and (pointer: coarse)').matches) return;
-  const onMove = (e) => {
+  let rafId = 0;
+  let lastE = null;
+  const apply = () => {
+    rafId = 0;
+    if (!lastE) return;
     const rect = el.getBoundingClientRect();
-    const px = (e.clientX - rect.left) / rect.width;
-    const py = (e.clientY - rect.top) / rect.height;
+    const px = (lastE.clientX - rect.left) / rect.width;
+    const py = (lastE.clientY - rect.top) / rect.height;
     el.style.setProperty('--mx', `${(px * 100).toFixed(1)}%`);
     el.style.setProperty('--my', `${(py * 100).toFixed(1)}%`);
     const rx = (0.5 - py) * maxTilt;
     const ry = (px - 0.5) * maxTilt;
     el.style.transform = `perspective(1200px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
   };
+  const onMove = (e) => {
+    lastE = e;
+    if (!rafId) rafId = requestAnimationFrame(apply);
+  };
   const onLeave = () => {
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+    lastE = null;
     el.style.transform = '';
     el.style.setProperty('--mx', '50%');
     el.style.setProperty('--my', '20%');
   };
   el.addEventListener('pointermove', onMove, { passive: true });
   el.addEventListener('pointerleave', onLeave);
+}
+
+/** Politely warm the first 512 KB of an MP4 into browser/CDN cache so playback starts instantaneously. */
+const warmedVideos = new Set();
+function warmVideo(src) {
+  if (!src || warmedVideos.has(src)) return;
+  warmedVideos.add(src);
+  fetch(src, { headers: { Range: 'bytes=0-524287' }, priority: 'low' }).catch(() => {
+    warmedVideos.delete(src);
+  });
 }
 
 function attachButtonRipple(root = document) {
@@ -213,6 +233,32 @@ class SakuraExperience {
 
     this._renderSoundPill();
     this._showIntro();
+    this._scheduleVideoWarmup();
+  }
+
+  /** Warm up video headers & opening frames during idle time so every button starts INSTANTLY. */
+  _scheduleVideoWarmup() {
+    const conn = navigator.connection;
+    if (conn?.saveData || ['slow-2g', '2g'].includes(conn?.effectiveType)) return;
+    const list = [
+      CONFIG.singleVideo.src,
+      CONFIG.surpriseVideo?.src || CONFIG.video.src,
+      CONFIG.sadVideo.src,
+      CONFIG.feelSadVideo.src,
+      './theme-questions.mp4',
+      './theme-note.mp4',
+    ];
+    let i = 0;
+    const next = () => {
+      if (i >= list.length) return;
+      warmVideo(list[i++]);
+      setTimeout(next, 650);
+    };
+    if ('requestIdleCallback' in window) {
+      requestIdleCallback(() => setTimeout(next, 400), { timeout: 2000 });
+    } else {
+      setTimeout(next, 900);
+    }
   }
 
   /** Pause ALL inactive background theme videos so only 1 video ever decodes at a time! */
@@ -339,6 +385,15 @@ class SakuraExperience {
       </div>
     `;
 
+    const bindWarm = (el, src) => {
+      el.addEventListener('pointerenter', () => warmVideo(src), { once: true, passive: true });
+      el.addEventListener('touchstart', () => warmVideo(src), { once: true, passive: true });
+    };
+    bindWarm(stage.querySelector('#surprise-btn'), CONFIG.video.src);
+    bindWarm(stage.querySelector('#sad-btn'), CONFIG.sadVideo.src);
+    bindWarm(stage.querySelector('#feel-sad-btn'), CONFIG.feelSadVideo.src);
+    bindWarm(stage.querySelector('#single-btn'), CONFIG.singleVideo.src);
+
     stage.querySelector('#surprise-btn').addEventListener('click', (e) => {
       const rect = e.currentTarget.getBoundingClientRect();
       const cx = rect.left + rect.width / 2;
@@ -453,7 +508,8 @@ class SakuraExperience {
           </button>
         </div>
         <div class="video-frame">
-          <video id="surprise-video" src="${escapeHtml(src)}" playsinline preload="auto" controlsList="nodownload" disableRemotePlayback></video>
+          <video id="surprise-video" src="${escapeHtml(src)}" playsinline autoplay preload="auto" controlsList="nodownload" disableRemotePlayback></video>
+          <div class="video-loading-ring" id="video-loading-ring"><span>Loading video…</span></div>
           <div class="video-retry-banner" id="video-retry-banner" hidden>
             <span>High traffic right now — retrying video…</span>
             <button type="button" class="liquid-btn btn-subtle" id="video-retry-btn">Retry</button>
@@ -471,6 +527,7 @@ class SakuraExperience {
     `;
 
     const video = stage.querySelector('#surprise-video');
+    const loadingRing = stage.querySelector('#video-loading-ring');
     const retryBanner = stage.querySelector('#video-retry-banner');
     const retryBtn = stage.querySelector('#video-retry-btn');
     const playToggle = stage.querySelector('#play-toggle');
@@ -480,9 +537,15 @@ class SakuraExperience {
     const timeLabel = stage.querySelector('#time-label');
     const skipBtn = stage.querySelector('#skip-video-btn');
 
+    const hideLoader = () => { loadingRing.hidden = true; };
+    video.addEventListener('playing', hideLoader);
+    video.addEventListener('canplay', hideLoader);
+    video.addEventListener('waiting', () => { if (retryBanner.hidden) loadingRing.hidden = false; });
+
     // Resilient exponential-backoff retry for high-traffic crowd spikes
     let retries = 0;
     const retryLoad = () => {
+      loadingRing.hidden = true;
       if (retries >= 3) {
         retryBanner.hidden = false;
         return;
@@ -500,6 +563,7 @@ class SakuraExperience {
     retryBtn.addEventListener('click', () => {
       retries = 0;
       retryBanner.hidden = true;
+      loadingRing.hidden = false;
       video.load();
       video.play().catch(() => {});
     });
@@ -541,8 +605,9 @@ class SakuraExperience {
     });
     skipBtn.addEventListener('click', finishVideo);
 
-    this._swapStage(stage, 'video', 420);
+    this._swapStage(stage, 'video', 280);
 
+    // Kick off playback immediately inside the click gesture
     video.muted = false;
     const playPromise = video.play();
     if (playPromise && typeof playPromise.catch === 'function') {

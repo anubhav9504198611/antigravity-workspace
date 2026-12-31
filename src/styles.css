@@ -268,13 +268,10 @@ body[data-theme='video'] .theme-aurora {
   padding: 9px 16px;
   border-radius: 999px;
   border: 1px solid rgba(255, 182, 193, 0.44);
-  background: linear-gradient(135deg, rgba(255, 20, 147, 0.22), rgba(255, 182, 193, 0.12));
-  backdrop-filter: blur(22px) saturate(190%);
-  -webkit-backdrop-filter: blur(22px) saturate(190%);
+  background: linear-gradient(135deg, rgba(46, 12, 42, 0.72), rgba(255, 20, 147, 0.22));
   box-shadow:
-    0 10px 28px rgba(8, 2, 16, 0.42),
-    0 0 18px rgba(255, 20, 147, 0.22),
-    inset 0 1px 0 rgba(255, 240, 248, 0.65);
+    0 8px 22px rgba(8, 2, 16, 0.42),
+    inset 0 1px 0 rgba(255, 240, 248, 0.58);
   color: var(--pearl);
   font-family: var(--font-sans);
   font-size: 0.76rem;
@@ -282,7 +279,7 @@ body[data-theme='video'] .theme-aurora {
   letter-spacing: 0.06em;
   text-transform: uppercase;
   cursor: pointer;
-  transition: transform 0.35s var(--bounce), background 0.3s ease, box-shadow 0.3s ease;
+  transition: transform 0.28s var(--bounce), background 0.25s ease;
 }
 
 .sound-pill:hover {
@@ -388,24 +385,22 @@ body[data-theme='video'] .theme-aurora {
   z-index: 0;
 }
 
-/* Animated dual-hue DeepPink × LightPink × Pearl liquid prism rim */
+/* Crisp static iridescent DeepPink × LightPink × Pearl prism rim (zero CPU repaint!) */
 .liquid-card::after {
   content: '';
   position: absolute;
   inset: 0;
   pointer-events: none;
   border-radius: inherit;
-  padding: 1.4px;
+  padding: 1.3px;
   background: linear-gradient(
-    125deg,
-    rgba(255, 255, 255, 0.85) 0%,
-    rgba(255, 182, 193, 0.58) 24%,
-    rgba(255, 20, 147, 0.82) 50%,
-    rgba(255, 245, 250, 0.24) 74%,
-    rgba(255, 105, 180, 0.72) 100%
+    130deg,
+    rgba(255, 255, 255, 0.8) 0%,
+    rgba(255, 182, 193, 0.52) 28%,
+    rgba(255, 20, 147, 0.78) 54%,
+    rgba(255, 245, 250, 0.24) 76%,
+    rgba(255, 105, 180, 0.68) 100%
   );
-  background-size: 260% 260%;
-  animation: prismSheen 7.5s ease-in-out infinite;
   -webkit-mask:
     linear-gradient(#000 0 0) content-box,
     linear-gradient(#000 0 0);
@@ -414,29 +409,21 @@ body[data-theme='video'] .theme-aurora {
   z-index: 1;
 }
 
-@keyframes prismSheen {
-  0%, 100% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-}
-
 .glass-pill-badge {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   padding: 7px 18px;
   border-radius: 999px;
-  background: linear-gradient(135deg, rgba(255, 20, 147, 0.24), rgba(255, 182, 193, 0.14));
+  background: linear-gradient(135deg, rgba(64, 14, 52, 0.72), rgba(255, 20, 147, 0.24));
   border: 1px solid rgba(255, 182, 193, 0.42);
-  backdrop-filter: blur(18px) saturate(180%);
-  -webkit-backdrop-filter: blur(18px) saturate(180%);
   box-shadow:
-    0 8px 24px rgba(0, 0, 0, 0.34),
-    0 0 22px rgba(255, 20, 147, 0.24),
-    inset 0 1px 0 rgba(255, 255, 255, 0.62);
+    0 8px 20px rgba(0, 0, 0, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.58);
 }
 
 /* =====================================================================
-   LIQUID GLASS BUTTONS (DEEPPINK × LIGHTPINK)
+   LIQUID GLASS BUTTONS (DEEPPINK × LIGHTPINK, PURE 60FPS GPU)
    ===================================================================== */
 .liquid-btn {
   position: relative;
@@ -454,59 +441,52 @@ body[data-theme='video'] .theme-aurora {
   color: #fff6fb;
   cursor: pointer;
   overflow: hidden;
-  backdrop-filter: blur(22px) saturate(200%);
-  -webkit-backdrop-filter: blur(22px) saturate(200%);
   background: linear-gradient(
     135deg,
-    rgba(255, 20, 147, 0.48) 0%,
-    rgba(255, 105, 180, 0.36) 52%,
-    rgba(255, 182, 193, 0.42) 100%
+    rgba(255, 20, 147, 0.58) 0%,
+    rgba(255, 105, 180, 0.44) 52%,
+    rgba(255, 182, 193, 0.48) 100%
   );
   box-shadow:
-    0 14px 36px rgba(10, 2, 16, 0.48),
-    0 0 32px rgba(255, 20, 147, 0.42),
+    0 12px 30px rgba(10, 2, 16, 0.46),
+    0 0 26px rgba(255, 20, 147, 0.38),
     inset 0 1.5px 0 rgba(255, 255, 255, 0.85),
-    inset 0 -2px 8px rgba(255, 20, 147, 0.38);
-  text-shadow: 0 2px 10px rgba(45, 0, 24, 0.55);
+    inset 0 -2px 8px rgba(255, 20, 147, 0.34);
+  text-shadow: 0 2px 10px rgba(45, 0, 24, 0.52);
+  transform: translate3d(0, 0, 0);
   transition:
-    transform 0.38s var(--bounce),
-    box-shadow 0.35s ease,
-    border-color 0.35s ease,
-    background 0.35s ease;
+    transform 0.28s var(--bounce),
+    border-color 0.25s ease,
+    opacity 0.25s ease;
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Pure GPU transform sheen (never animates `left`!) */
 .liquid-btn::before {
   content: '';
   position: absolute;
   top: 0;
-  left: -130%;
-  width: 70%;
+  left: 0;
+  width: 60%;
   height: 100%;
   background: linear-gradient(
     115deg,
     transparent 0%,
-    rgba(255, 255, 255, 0.62) 45%,
-    rgba(255, 182, 193, 0.32) 55%,
+    rgba(255, 255, 255, 0.54) 48%,
     transparent 100%
   );
-  transform: skewX(-18deg);
-  transition: left 0.68s var(--spring);
+  transform: translate3d(-150%, 0, 0) skewX(-18deg);
+  transition: transform 0.6s var(--spring);
   pointer-events: none;
 }
 
 .liquid-btn:hover {
-  transform: translateY(-3px) scale(1.055);
+  transform: translate3d(0, -3px, 0) scale(1.045);
   border-color: rgba(255, 240, 248, 0.88);
-  box-shadow:
-    0 18px 46px rgba(10, 2, 16, 0.56),
-    0 0 46px rgba(255, 20, 147, 0.64),
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.96),
-    inset 0 -2px 10px rgba(255, 20, 147, 0.45);
 }
 
-.liquid-btn:hover::before { left: 150%; }
-.liquid-btn:active { transform: translateY(0) scale(0.95); }
+.liquid-btn:hover::before { transform: translate3d(240%, 0, 0) skewX(-18deg); }
+.liquid-btn:active { transform: translate3d(0, 0, 0) scale(0.95); }
 
 .liquid-btn > svg,
 .cta-icon {
@@ -525,46 +505,38 @@ body[data-theme='video'] .theme-aurora {
   text-transform: uppercase;
   background: linear-gradient(
     130deg,
-    rgba(255, 20, 147, 0.62) 0%,
-    rgba(255, 78, 166, 0.46) 48%,
-    rgba(255, 182, 193, 0.52) 100%
+    rgba(255, 20, 147, 0.72) 0%,
+    rgba(255, 78, 166, 0.56) 48%,
+    rgba(255, 182, 193, 0.6) 100%
   );
-  animation: ctaBreath 3.8s ease-in-out infinite;
+  box-shadow:
+    0 14px 36px rgba(10, 2, 16, 0.5),
+    0 0 38px rgba(255, 20, 147, 0.52),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.9);
+  animation: ctaFloatGpu 3.8s ease-in-out infinite;
 }
 
 .liquid-btn.cta-hero::after {
   content: '';
   position: absolute;
   top: 0;
-  left: -130%;
-  width: 55%;
+  left: 0;
+  width: 48%;
   height: 100%;
-  background: linear-gradient(110deg, transparent, rgba(255, 255, 255, 0.44), transparent);
-  transform: skewX(-18deg);
-  animation: shimmerSweep 4.2s ease-in-out infinite;
+  background: linear-gradient(110deg, transparent, rgba(255, 255, 255, 0.38), transparent);
+  transform: translate3d(-160%, 0, 0) skewX(-18deg);
+  animation: shimmerGpu 4.4s ease-in-out infinite;
   pointer-events: none;
 }
 
-@keyframes ctaBreath {
-  0%, 100% {
-    transform: translateY(0);
-    box-shadow:
-      0 14px 36px rgba(10, 2, 16, 0.48),
-      0 0 32px rgba(255, 20, 147, 0.48),
-      inset 0 1.5px 0 rgba(255, 255, 255, 0.85);
-  }
-  50% {
-    transform: translateY(-6px);
-    box-shadow:
-      0 22px 48px rgba(10, 2, 16, 0.58),
-      0 0 58px rgba(255, 20, 147, 0.72),
-      inset 0 1.5px 0 rgba(255, 255, 255, 0.98);
-  }
+@keyframes ctaFloatGpu {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -5px, 0); }
 }
 
-@keyframes shimmerSweep {
-  0%, 52% { left: -130%; }
-  100% { left: 168%; }
+@keyframes shimmerGpu {
+  0%, 54% { transform: translate3d(-160%, 0, 0) skewX(-18deg); }
+  100% { transform: translate3d(290%, 0, 0) skewX(-18deg); }
 }
 
 .liquid-btn.btn-yes {
@@ -757,40 +729,29 @@ body[data-theme='video'] .theme-aurora {
   background: linear-gradient(
     115deg,
     #ffb6c1 0%,
-    #ff1493 28%,
-    #ffe6f2 52%,
-    #ff1493 74%,
+    #ff1493 30%,
+    #ffe6f2 54%,
+    #ff1493 78%,
     #ffb6c1 100%
   );
-  background-size: 240% 240%;
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  filter:
-    drop-shadow(0 6px 20px rgba(8, 2, 16, 0.85))
-    drop-shadow(0 0 26px rgba(255, 20, 147, 0.62));
-  animation: pinkFlow 6.5s ease-in-out infinite;
-}
-
-@keyframes pinkFlow {
-  0%, 100% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
+  filter: drop-shadow(0 5px 16px rgba(8, 2, 16, 0.8));
 }
 
 .hero-subtitle {
   max-width: 500px;
   padding: 10px 22px;
   border-radius: 22px;
-  background: linear-gradient(135deg, rgba(16, 4, 24, 0.44), rgba(255, 20, 147, 0.1));
-  border: 1px solid rgba(255, 182, 193, 0.24);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: linear-gradient(135deg, rgba(18, 5, 26, 0.72), rgba(255, 20, 147, 0.14));
+  border: 1px solid rgba(255, 182, 193, 0.28);
   font-family: var(--font-display);
   font-size: clamp(1.04rem, 2.2vw, 1.24rem);
   font-weight: 500;
   line-height: 1.52;
   color: var(--blush-pink);
-  text-shadow: 0 2px 14px rgba(8, 2, 16, 0.8);
+  text-shadow: 0 2px 12px rgba(8, 2, 16, 0.78);
 }
 
 .accent-deep {
@@ -946,38 +907,73 @@ body[data-perf='lite'] .cta-wrap::before {
 }
 
 /* =====================================================================
-   STAGE 2: SLIDE-UP SURPRISE VIDEO PLAYER
+   STAGE 2: SLIDE-UP SURPRISE VIDEO PLAYER (BUTTER-SMOOTH 60FPS)
    ===================================================================== */
 .video-stage {
-  background: rgba(8, 2, 14, 0.42);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background: rgba(8, 2, 14, 0.72);
 }
 
 .video-shell {
   position: relative;
   width: min(92vw, 940px);
-  max-height: 86dvh;
+  max-height: 88dvh;
   padding: 14px;
   display: flex;
   flex-direction: column;
   gap: 12px;
   border-radius: 30px;
-  background: linear-gradient(145deg, rgba(24, 6, 30, 0.7), rgba(66, 12, 52, 0.5));
-  transform: translateY(108vh) scale(0.9) rotateX(8deg);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background: linear-gradient(145deg, rgba(24, 6, 30, 0.94), rgba(56, 12, 46, 0.92));
+  transform: translate3d(0, 64px, 0) scale(0.95);
   opacity: 0;
-  transition: transform 0.92s var(--spring), opacity 0.62s var(--spring);
+  will-change: transform, opacity;
+  transition: transform 0.42s var(--spring), opacity 0.3s ease-out;
 }
 
 .video-stage.is-active .video-shell {
-  transform: translateY(0) scale(1) rotateX(0deg);
+  transform: translate3d(0, 0, 0) scale(1);
   opacity: 1;
 }
 
 .video-stage.is-leaving .video-shell {
-  transform: translateY(88vh) scale(0.92);
+  transform: translate3d(0, 48px, 0) scale(0.96);
   opacity: 0;
-  transition: transform 0.7s cubic-bezier(0.55, 0, 0.75, 0.2), opacity 0.5s ease;
+  transition: transform 0.28s ease-in, opacity 0.24s ease-in;
+}
+
+.video-loading-ring {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: rgba(10, 4, 16, 0.6);
+  color: var(--light-pink);
+  font-size: 0.82rem;
+  letter-spacing: 0.08em;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.video-loading-ring[hidden] {
+  display: none !important;
+}
+
+.video-loading-ring::before {
+  content: '';
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2.5px solid rgba(255, 182, 193, 0.25);
+  border-top-color: var(--deep-pink);
+  animation: spinLoader 0.72s linear infinite;
+}
+
+@keyframes spinLoader {
+  to { transform: rotate(360deg); }
 }
 
 .video-header {
@@ -1142,12 +1138,10 @@ body[data-perf='lite'] .cta-wrap::before {
   line-height: 0.96;
   padding: 0 10px 0 6px;
   background: linear-gradient(115deg, #ff1493, #ffb6c1, #ff3ea5);
-  background-size: 200% 200%;
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 0 18px rgba(255, 20, 147, 0.68));
-  animation: pinkFlow 5s ease-in-out infinite;
+  filter: drop-shadow(0 0 14px rgba(255, 20, 147, 0.58));
 }
 
 .question-title .q-small {
@@ -1304,12 +1298,10 @@ body[data-perf='lite'] .cta-wrap::before {
   line-height: 1.04;
   padding: 2px 6px;
   background: linear-gradient(115deg, #ffb6c1 0%, #ff1493 36%, #fff5fa 62%, #ff69b4 100%);
-  background-size: 220% 220%;
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 3px 16px rgba(8, 2, 14, 0.85)) drop-shadow(0 0 22px rgba(255, 20, 147, 0.58));
-  animation: pinkFlow 6s ease-in-out infinite;
+  filter: drop-shadow(0 3px 14px rgba(8, 2, 14, 0.8));
 }
 
 .note-star-divider {
