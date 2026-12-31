@@ -64,6 +64,47 @@ function attachGlassTilt(el, maxTilt = 7) {
   el.addEventListener('pointerleave', onLeave);
 }
 
+/** Spawn soft radial ripple inside any liquid glass button on click/tap. */
+function attachButtonRipple(root = document) {
+  root.addEventListener('pointerdown', (e) => {
+    const btn = e.target.closest?.('.liquid-btn');
+    if (!btn) return;
+    const rect = btn.getBoundingClientRect();
+    const size = Math.max(rect.width, rect.height) * 0.72;
+    const r = document.createElement('span');
+    r.className = 'btn-ripple';
+    r.style.width = `${size}px`;
+    r.style.height = `${size}px`;
+    r.style.left = `${e.clientX - rect.left}px`;
+    r.style.top = `${e.clientY - rect.top}px`;
+    btn.appendChild(r);
+    setTimeout(() => r.remove(), 660);
+  });
+}
+
+/** Spawn delicate floating sparkle/blossom puffs rising from any screen point. */
+function spawnMicroPuffs(x, y, count = 6, glyphs = ['✦', '❀', '✿', '♡']) {
+  for (let i = 0; i < count; i++) {
+    const el = document.createElement('span');
+    el.className = 'tap-puff';
+    el.textContent = glyphs[i % glyphs.length];
+    const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.55;
+    const dist = 36 + Math.random() * 62;
+    const dx = Math.cos(angle) * dist;
+    const dy = Math.sin(angle) * dist - 34;
+    el.style.left = `${x}px`;
+    el.style.top = `${y}px`;
+    el.style.fontSize = `${11 + Math.random() * 9}px`;
+    el.style.setProperty('--dx', `${dx.toFixed(1)}px`);
+    el.style.setProperty('--dy', `${dy.toFixed(1)}px`);
+    el.style.setProperty('--sc', (0.75 + Math.random() * 0.6).toFixed(2));
+    el.style.setProperty('--rot', `${Math.round((Math.random() - 0.5) * 260)}deg`);
+    el.style.setProperty('--dur', `${(0.8 + Math.random() * 0.45).toFixed(2)}s`);
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 1350);
+  }
+}
+
 /** Return the visible viewport box (handles mobile browser chrome / URL bars cleanly). */
 function getSafeViewport() {
   const vv = window.visualViewport;
@@ -105,6 +146,20 @@ class SakuraExperience {
     window.addEventListener('resize', this._onViewportChange);
     window.addEventListener('orientationchange', this._onViewportChange);
     window.visualViewport?.addEventListener('resize', this._onViewportChange);
+
+    // Interactive button ripples & tap-anywhere 3D blossom bursts on open sky/pond
+    attachButtonRipple(document);
+    document.addEventListener('pointerdown', (e) => {
+      if (this.state.screen === 'video') return;
+      if (e.target.closest?.('button, .liquid-card, .sound-pill, video')) return;
+      const sx = e.clientX / Math.max(1, window.innerWidth);
+      const sy = e.clientY / Math.max(1, window.innerHeight);
+      this.scene.triggerBurst(sx, sy, 26, 0.85, 'sakura');
+      spawnMicroPuffs(e.clientX, e.clientY, 5, ['❀', '✦', '✿']);
+      if (this.state.audioOn) {
+        this.audio.playPop();
+      }
+    });
 
     this._renderSoundPill();
     this._showIntro();
@@ -161,7 +216,7 @@ class SakuraExperience {
     if (prev) {
       prev.classList.add('is-leaving');
       prev.classList.remove('is-active');
-      setTimeout(() => prev.remove(), Math.max(leaveDelay, 700));
+      setTimeout(() => prev.remove(), Math.max(leaveDelay, 460));
     }
 
     // Force layout flush so CSS transitions always trigger reliably
@@ -197,9 +252,12 @@ class SakuraExperience {
     const btn = stage.querySelector('#surprise-btn');
     btn.addEventListener('click', (e) => {
       const rect = e.currentTarget.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      spawnMicroPuffs(cx, cy, 9, ['❀', '✦', '♡', '✿']);
       this.scene.triggerBurst(
-        (rect.left + rect.width / 2) / window.innerWidth,
-        (rect.top + rect.height / 2) / window.innerHeight,
+        cx / window.innerWidth,
+        cy / window.innerHeight,
         55,
         1.15,
         'celebrate'
@@ -451,6 +509,7 @@ class SakuraExperience {
       if (n >= maxNo) {
         // 10th click: dissolve No button completely into sakura petals!
         this.state.noGone = true;
+        spawnMicroPuffs(rect.left + rect.width / 2, rect.top + rect.height / 2, 10, ['❀', '✦', '♡']);
         this.scene.triggerBurst(cx, cy, 88, 1.45, 'celebrate');
         this.audio.playSparkle();
 
@@ -471,6 +530,7 @@ class SakuraExperience {
       }
 
       // Clicks 1..9: vanish, burst petals, teleport somewhere else, pop back in!
+      spawnMicroPuffs(rect.left + rect.width / 2, rect.top + rect.height / 2, 5, ['❀', '✦', '✿']);
       this.scene.triggerBurst(cx, cy, 34, 0.95, 'poof');
       this.audio.playPop();
 
@@ -509,9 +569,12 @@ class SakuraExperience {
 
     const handleYesClick = (e) => {
       const rect = e.currentTarget.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      spawnMicroPuffs(cx, cy, 10, ['♡', '❀', '✦', '✿']);
       this.scene.triggerBurst(
-        (rect.left + rect.width / 2) / window.innerWidth,
-        (rect.top + rect.height / 2) / window.innerHeight,
+        cx / window.innerWidth,
+        cy / window.innerHeight,
         72,
         1.35,
         'celebrate'
@@ -581,9 +644,15 @@ class SakuraExperience {
 
     this._swapStage(stage, 'note');
 
-    // Grand celebratory sakura shower
-    setTimeout(() => this.scene.triggerBurst(0.28, 0.32, 48, 1.25, 'celebrate'), 220);
-    setTimeout(() => this.scene.triggerBurst(0.72, 0.36, 48, 1.25, 'celebrate'), 520);
+    // Grand celebratory sakura shower & floating heart sparkles
+    setTimeout(() => {
+      this.scene.triggerBurst(0.28, 0.32, 48, 1.25, 'celebrate');
+      spawnMicroPuffs(window.innerWidth * 0.28, window.innerHeight * 0.32, 6, ['♡', '❀', '✦']);
+    }, 220);
+    setTimeout(() => {
+      this.scene.triggerBurst(0.72, 0.36, 48, 1.25, 'celebrate');
+      spawnMicroPuffs(window.innerWidth * 0.72, window.innerHeight * 0.36, 6, ['♡', '✿', '✦']);
+    }, 520);
 
     // Gentle staggered reveal of the love note
     const paras = stage.querySelectorAll('.note-paragraph');

@@ -167,10 +167,10 @@ body {
   padding: 24px;
   opacity: 0;
   pointer-events: none;
-  transform: translateY(26px) scale(0.96);
+  transform: translateY(24px) scale(0.965);
   transition:
-    opacity 0.75s var(--spring),
-    transform 0.85s var(--spring);
+    opacity 0.58s var(--spring),
+    transform 0.7s var(--spring);
 }
 
 .stage.is-active {
@@ -181,7 +181,10 @@ body {
 
 .stage.is-leaving {
   opacity: 0;
-  transform: translateY(-24px) scale(1.03);
+  transform: translateY(-18px) scale(1.02);
+  transition:
+    opacity 0.3s ease-out,
+    transform 0.36s ease-out;
 }
 
 /* ---------- Liquid Glass Core Card ---------- */
@@ -216,26 +219,93 @@ body {
   opacity: 0.9;
 }
 
-/* Delicate iridescent rim glaze */
+/* Delicate animated iridescent rim glaze */
 .liquid-card::after {
   content: '';
   position: absolute;
   inset: 0;
   pointer-events: none;
   border-radius: inherit;
-  padding: 1px;
+  padding: 1.25px;
   background: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.58) 0%,
-    rgba(255, 196, 222, 0.16) 36%,
-    rgba(255, 255, 255, 0.04) 60%,
-    rgba(255, 210, 196, 0.36) 100%
+    125deg,
+    rgba(255, 255, 255, 0.7) 0%,
+    rgba(255, 192, 224, 0.24) 28%,
+    rgba(255, 228, 198, 0.38) 52%,
+    rgba(255, 255, 255, 0.08) 74%,
+    rgba(255, 186, 222, 0.52) 100%
   );
+  background-size: 240% 240%;
+  animation: prismSheen 9s ease-in-out infinite;
   -webkit-mask:
     linear-gradient(#000 0 0) content-box,
     linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
+}
+
+@keyframes prismSheen {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+/* ---------- Tap Ripple & Floating Micro-Puffs ---------- */
+.btn-ripple {
+  position: absolute;
+  border-radius: 50%;
+  transform: translate(-50%, -50%) scale(0);
+  background: radial-gradient(circle, rgba(255, 250, 253, 0.65) 0%, rgba(255, 184, 218, 0.28) 50%, transparent 72%);
+  pointer-events: none;
+  animation: rippleExpand 0.62s var(--spring) forwards;
+}
+
+@keyframes rippleExpand {
+  to {
+    transform: translate(-50%, -50%) scale(3.2);
+    opacity: 0;
+  }
+}
+
+.tap-puff {
+  position: fixed;
+  z-index: 90;
+  pointer-events: none;
+  font-size: 15px;
+  line-height: 1;
+  color: #ffe3f0;
+  filter: drop-shadow(0 0 8px rgba(255, 148, 200, 0.78));
+  will-change: transform, opacity;
+  animation: puffFloat var(--dur, 1.05s) var(--spring) forwards;
+}
+
+@keyframes puffFloat {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.45) rotate(0deg);
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--dx, 0px)), calc(-50% + var(--dy, -72px)))
+      scale(var(--sc, 1.15)) rotate(var(--rot, 140deg));
+  }
+}
+
+.tap-hint {
+  margin-top: -2px;
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 224, 238, 0.56);
+  text-shadow: 0 2px 12px rgba(20, 6, 28, 0.65);
+  opacity: 0;
+  transition: opacity 0.9s var(--spring) 1.05s;
+}
+
+.stage.is-active .tap-hint {
+  opacity: 1;
 }
 
 /* ---------- Liquid Glass Buttons ---------- */
@@ -427,15 +497,35 @@ body {
   flex-direction: column;
   align-items: center;
   text-align: center;
-  max-width: 650px;
+  max-width: 680px;
   padding: 12px;
   gap: 18px;
 }
 
+/* Staggered cinematic entrance choreography (crisp, GPU-only transform + opacity) */
+.intro-content > * {
+  opacity: 0;
+  transform: translateY(18px) scale(0.975);
+  transition:
+    opacity 0.65s var(--spring),
+    transform 0.78s var(--spring);
+}
+
+.stage.is-active .intro-content > * {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.stage.is-active .intro-content > :nth-child(1) { transition-delay: 0.04s; }
+.stage.is-active .intro-content > :nth-child(2) { transition-delay: 0.12s; }
+.stage.is-active .intro-content > :nth-child(3) { transition-delay: 0.2s; }
+.stage.is-active .intro-content > :nth-child(4) { transition-delay: 0.3s; }
+.stage.is-active .intro-content > :nth-child(5) { transition-delay: 0.4s; }
+
 .sakura-emblem {
-  width: 46px;
-  height: 46px;
-  filter: drop-shadow(0 0 18px rgba(255, 174, 210, 0.72));
+  width: 50px;
+  height: 50px;
+  filter: drop-shadow(0 0 22px rgba(255, 174, 210, 0.85));
   animation: gentleSpin 16s linear infinite;
 }
 
@@ -456,14 +546,24 @@ body {
 
 .hero-title {
   font-family: var(--font-display);
-  font-size: clamp(3.1rem, 8.6vw, 6.1rem);
+  font-size: clamp(3.1rem, 8.6vw, 6.2rem);
   font-weight: 500;
   line-height: 0.96;
-  letter-spacing: -0.01em;
-  color: #fff6fa;
-  text-shadow:
-    0 6px 34px rgba(28, 8, 36, 0.52),
-    0 0 42px rgba(255, 166, 206, 0.34);
+  letter-spacing: -0.012em;
+  background: linear-gradient(125deg, #fff9fc 0%, #ffd9e9 34%, #fff3e6 68%, #ffc8df 100%);
+  background-size: 220% 220%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter:
+    drop-shadow(0 6px 24px rgba(24, 6, 32, 0.55))
+    drop-shadow(0 0 36px rgba(255, 158, 206, 0.38));
+  animation: titleShimmer 8s ease-in-out infinite;
+}
+
+@keyframes titleShimmer {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
 }
 
 .hero-subtitle {
@@ -660,6 +760,14 @@ body {
   flex-direction: column;
   align-items: center;
   gap: 16px;
+  background: linear-gradient(
+    145deg,
+    rgba(52, 18, 48, 0.46) 0%,
+    rgba(88, 32, 68, 0.36) 50%,
+    rgba(36, 12, 38, 0.5) 100%
+  );
+  backdrop-filter: blur(28px) saturate(175%) brightness(0.98);
+  -webkit-backdrop-filter: blur(28px) saturate(175%) brightness(0.98);
 }
 
 .step-dots {
@@ -698,9 +806,10 @@ body {
 
 .question-sub {
   min-height: 24px;
-  font-size: 0.94rem;
-  font-weight: 300;
-  color: var(--text-soft);
+  font-size: 0.95rem;
+  font-weight: 400;
+  color: rgba(255, 234, 244, 0.92);
+  text-shadow: 0 1px 12px rgba(22, 6, 28, 0.55);
   transition: opacity 0.25s ease, transform 0.3s var(--bounce);
 }
 
@@ -802,24 +911,24 @@ body {
 
 /* ---------- Special Love Note Finale ---------- */
 .note-stage {
-  padding-top: max(68px, env(safe-area-inset-top, 18px) + 46px);
-  padding-bottom: max(18px, env(safe-area-inset-bottom, 18px));
+  padding-top: max(60px, env(safe-area-inset-top, 14px) + 42px);
+  padding-bottom: max(16px, env(safe-area-inset-bottom, 16px));
 }
 
 .note-card {
-  width: min(92vw, 660px);
-  max-height: calc(100vh - 92px);
+  width: min(92vw, 720px);
+  max-height: calc(100dvh - 80px);
   overflow-y: auto;
-  padding: clamp(22px, 3.2vw, 36px) clamp(24px, 4.4vw, 44px);
+  padding: clamp(20px, 2.8vw, 30px) clamp(24px, 4.2vw, 44px);
   display: flex;
   flex-direction: column;
-  gap: clamp(9px, 1.4vh, 14px);
+  gap: clamp(8px, 1.15vh, 12px);
   text-align: left;
   background: linear-gradient(
     145deg,
-    rgba(44, 15, 44, 0.56) 0%,
-    rgba(72, 26, 56, 0.44) 50%,
-    rgba(30, 11, 34, 0.62) 100%
+    rgba(44, 15, 44, 0.58) 0%,
+    rgba(72, 26, 56, 0.48) 50%,
+    rgba(30, 11, 34, 0.64) 100%
   );
   backdrop-filter: blur(30px) saturate(165%) brightness(0.95);
   -webkit-backdrop-filter: blur(30px) saturate(165%) brightness(0.95);
@@ -879,8 +988,8 @@ body {
 
 .note-paragraph {
   font-family: var(--font-display);
-  font-size: clamp(1.02rem, 2.05vw, 1.2rem);
-  line-height: 1.5;
+  font-size: clamp(1.0rem, 1.85vw, 1.14rem);
+  line-height: 1.46;
   font-weight: 400;
   color: rgba(255, 246, 250, 0.96);
   text-shadow: 0 1px 12px rgba(22, 6, 28, 0.52);
@@ -1240,8 +1349,15 @@ body {
   .sakura-emblem,
   .liquid-btn.cta-hero,
   .liquid-btn.cta-hero::after,
+  .liquid-card::after,
+  .hero-title,
   .cta-wrap::before,
   .btn-yes.only-left {
     animation: none !important;
+  }
+  .intro-content > * {
+    transition: none !important;
+    filter: none !important;
+    transform: none !important;
   }
 }

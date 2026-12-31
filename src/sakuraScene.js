@@ -49,22 +49,22 @@ const MOODS = {
     windStrength: 1.2,
     exposure: 1.12,
   },
-    note: {
-      zenith: new THREE.Color('#221132'),
-      mid: new THREE.Color('#70305a'),
-      horizon: new THREE.Color('#f6b4b8'),
-      ground: new THREE.Color('#1a0e24'),
-      fog: new THREE.Color('#522649'),
-      fogDensity: 0.022,
-      moonGlow: 0.95,
-      keyIntensity: 2.2,
-      rimIntensity: 2.6,
-      blossomGlow: 0.34,
-      camPos: new THREE.Vector3(0, 2.05, 9.1),
-      camLook: new THREE.Vector3(0, 3.0, -1.2),
-      windStrength: 0.9,
-      exposure: 1.12,
-    },
+  note: {
+    zenith: new THREE.Color('#221132'),
+    mid: new THREE.Color('#70305a'),
+    horizon: new THREE.Color('#f6b4b8'),
+    ground: new THREE.Color('#1a0e24'),
+    fog: new THREE.Color('#522649'),
+    fogDensity: 0.022,
+    moonGlow: 0.95,
+    keyIntensity: 2.2,
+    rimIntensity: 2.6,
+    blossomGlow: 0.34,
+    camPos: new THREE.Vector3(0, 2.05, 9.1),
+    camLook: new THREE.Vector3(0, 3.0, -1.2),
+    windStrength: 0.9,
+    exposure: 1.12,
+  },
 };
 
 /** Build a curved, notched sakura petal geometry. */
@@ -187,6 +187,86 @@ function createGlowTexture(inner = 'rgba(255,244,248,1)', mid = 'rgba(255,180,21
   return tex;
 }
 
+/** Soft warm paper texture for glowing Japanese lanterns. */
+function createLanternPaperTexture() {
+  const c = document.createElement('canvas');
+  c.width = 64;
+  c.height = 96;
+  const ctx = c.getContext('2d');
+  const g = ctx.createLinearGradient(0, 0, 0, c.height);
+  g.addColorStop(0, '#ff98b6');
+  g.addColorStop(0.25, '#ffd0be');
+  g.addColorStop(0.55, '#fff3dc');
+  g.addColorStop(0.85, '#ffbe9c');
+  g.addColorStop(1, '#e87e9e');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, c.width, c.height);
+  // Subtle bamboo ribs
+  ctx.fillStyle = 'rgba(130, 52, 74, 0.16)';
+  for (let y = 14; y < c.height; y += 16) {
+    ctx.fillRect(0, y, c.width, 1.5);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/** Elongated soft streak texture for delicate shooting stars. */
+function createStreakTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 32;
+  const ctx = c.getContext('2d');
+  const g = ctx.createLinearGradient(0, 0, c.width, 0);
+  g.addColorStop(0, 'rgba(255, 220, 238, 0)');
+  g.addColorStop(0.68, 'rgba(255, 232, 244, 0.42)');
+  g.addColorStop(0.92, 'rgba(255, 250, 252, 0.96)');
+  g.addColorStop(1, 'rgba(255, 255, 255, 0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, c.width, c.height);
+
+  // Soft vertical falloff so the streak is razor-delicate
+  ctx.globalCompositeOperation = 'destination-in';
+  const vg = ctx.createLinearGradient(0, 0, 0, c.height);
+  vg.addColorStop(0, 'rgba(255,255,255,0)');
+  vg.addColorStop(0.5, 'rgba(255,255,255,1)');
+  vg.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = vg;
+  ctx.fillRect(0, 0, c.width, c.height);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/** Soft translucent diagonal moonlight shaft texture. */
+function createMoonShaftTexture() {
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+  const hg = ctx.createLinearGradient(0, 0, c.width, 0);
+  hg.addColorStop(0, 'rgba(255, 214, 232, 0)');
+  hg.addColorStop(0.45, 'rgba(255, 228, 240, 0.14)');
+  hg.addColorStop(0.55, 'rgba(255, 234, 242, 0.16)');
+  hg.addColorStop(1, 'rgba(255, 214, 232, 0)');
+  ctx.fillStyle = hg;
+  ctx.fillRect(0, 0, c.width, c.height);
+
+  ctx.globalCompositeOperation = 'destination-in';
+  const vg = ctx.createLinearGradient(0, 0, 0, c.height);
+  vg.addColorStop(0, 'rgba(255,255,255,0.95)');
+  vg.addColorStop(0.65, 'rgba(255,255,255,0.35)');
+  vg.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = vg;
+  ctx.fillRect(0, 0, c.width, c.height);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.needsUpdate = true;
+  return tex;
+}
+
 /** Build a seeded deterministic RNG so the trees always look gracefully balanced. */
 function mulberry32(seed) {
   let a = seed >>> 0;
@@ -232,9 +312,14 @@ export class SakuraScene {
     this._initLighting();
     this._initEnvironment();
     this._initTrees();
+    this._initLanterns();
+    this._initMoonShafts();
+    this._initPondRipples();
+    this._initShootingStars();
     this._initFallingPetals();
     this._initBurstSystem();
     this._initBokehSparkles();
+    this._initFinaleHeartSparkles();
     this._bindEvents();
 
     this._raf = requestAnimationFrame(this._animate);
@@ -428,6 +513,7 @@ export class SakuraScene {
       uTime: { value: 0 },
       uBaseColor: { value: new THREE.Color('#1d1026') },
       uReflectColor: { value: new THREE.Color('#f7aec2') },
+      uFogColor: { value: MOODS.intro.fog.clone() },
       uMoonDir: { value: new THREE.Vector3(0.32, 0.34, -0.88).normalize() },
     };
     const waterMat = new THREE.ShaderMaterial({
@@ -447,22 +533,34 @@ export class SakuraScene {
         uniform float uTime;
         uniform vec3 uBaseColor;
         uniform vec3 uReflectColor;
+        uniform vec3 uFogColor;
         uniform vec3 uMoonDir;
         varying vec3 vWorldPos;
 
         void main() {
           vec3 viewDir = normalize(cameraPosition - vWorldPos);
-          float ripple = sin(vWorldPos.x * 1.9 + uTime * 1.2) * cos(vWorldPos.z * 2.4 - uTime * 0.9) * 0.04;
+          float dist = length(vWorldPos.xz);
+          float ripple1 = sin(vWorldPos.x * 1.45 + uTime * 1.05 + sin(vWorldPos.z * 0.7) * 1.8);
+          float ripple2 = cos(vWorldPos.z * 1.85 - uTime * 0.85 + cos(vWorldPos.x * 0.65) * 1.5);
+          float ripple = (ripple1 * 0.55 + ripple2 * 0.45) * 0.04;
           vec3 normal = normalize(vec3(ripple, 1.0, ripple * 0.8));
           float fresnel = pow(1.0 - max(dot(viewDir, normal), 0.0), 3.0);
 
           vec3 reflDir = reflect(-viewDir, normal);
-          float moonPath = pow(max(dot(normalize(vec3(reflDir.x, max(reflDir.y, 0.05), reflDir.z)), normalize(uMoonDir)), 0.0), 22.0);
-          float sparkle = pow(max(sin(vWorldPos.x * 7.0 + uTime * 2.3) * cos(vWorldPos.z * 9.0 - uTime * 1.7), 0.0), 14.0);
+          float moonPath = pow(max(dot(normalize(vec3(reflDir.x, max(reflDir.y, 0.05), reflDir.z)), normalize(uMoonDir)), 0.0), 18.0);
+          // Organic non-grid shimmer along the moon path only
+          float wA = sin(vWorldPos.x * 2.9 + vWorldPos.z * 1.4 + uTime * 1.9);
+          float wB = cos(vWorldPos.x * 1.7 - vWorldPos.z * 3.1 - uTime * 1.45);
+          float wC = sin(vWorldPos.x * 5.2 + vWorldPos.z * 4.3 + uTime * 2.6);
+          float organicSparkle = pow(max(wA * 0.4 + wB * 0.4 + wC * 0.2, 0.0), 6.0);
 
-          float distFade = smoothstep(55.0, 5.0, length(vWorldPos.xz));
-          vec3 col = mix(uBaseColor, uReflectColor * 0.65, fresnel * 0.72 * distFade);
-          col += mix(uReflectColor, vec3(1.0, 0.94, 0.96), 0.5) * moonPath * (1.2 + sparkle * 0.9);
+          float distFade = smoothstep(54.0, 6.0, dist);
+          float horizonBlend = smoothstep(14.0, 48.0, dist);
+          vec3 col = mix(uBaseColor, uReflectColor * 0.5, fresnel * 0.65 * distFade);
+          col += mix(uReflectColor, vec3(1.0, 0.94, 0.96), 0.55) * moonPath * (0.9 + organicSparkle * 1.1);
+          // Fade water edge smoothly into the horizon mist color
+          vec3 mistColor = mix(uReflectColor, uFogColor, 0.34);
+          col = mix(col, mistColor, horizonBlend * 0.95);
           gl_FragColor = vec4(col, 1.0);
         }
       `,
@@ -831,6 +929,267 @@ export class SakuraScene {
     this.scene.add(this.sparkles);
   }
 
+  _initLanterns() {
+    this.lanternGroup = new THREE.Group();
+    this.scene.add(this.lanternGroup);
+
+    const paperTex = createLanternPaperTexture();
+    const glowTex = createGlowTexture('rgba(255,244,218,0.96)', 'rgba(255,176,148,0.5)');
+    const woodMat = new THREE.MeshStandardMaterial({ color: '#4d2635', roughness: 0.78, metalness: 0.04, emissive: '#2e111e', emissiveIntensity: 0.45 });
+    const reflGeo = new THREE.PlaneGeometry(2.3, 2.3);
+    const reflTex = createGlowTexture('rgba(255,222,184,0.48)', 'rgba(255,154,186,0.2)');
+
+    this.waterLanterns = [];
+    const waterCoords = [
+      { x: -3.2, z: -2.4, s: 0.92, speed: 0.14 },
+      { x: -1.1, z: -5.2, s: 0.78, speed: 0.11 },
+      { x: 1.9, z: -3.1, s: 0.98, speed: 0.16 },
+      { x: 3.8, z: -6.4, s: 0.72, speed: 0.1 },
+      { x: 5.2, z: -2.1, s: 0.85, speed: 0.13 },
+      { x: -4.8, z: -7.5, s: 0.68, speed: 0.09 },
+      { x: 0.4, z: -8.9, s: 0.66, speed: 0.08 },
+      { x: -2.2, z: 1.5, s: 1.05, speed: 0.17 },
+      { x: 3.1, z: 0.8, s: 0.9, speed: 0.15 },
+    ];
+
+    const bodyGeo = new THREE.CylinderGeometry(0.18, 0.15, 0.34, 16, 1, false);
+    const baseGeo = new THREE.CylinderGeometry(0.28, 0.25, 0.04, 16);
+    const paperMat = new THREE.MeshBasicMaterial({
+      color: '#ffe6d8',
+      map: paperTex,
+      transparent: true,
+      opacity: 0.98,
+    });
+
+    waterCoords.forEach((cfg, idx) => {
+      const g = new THREE.Group();
+      const base = new THREE.Mesh(baseGeo, woodMat);
+      base.position.y = 0.02;
+      g.add(base);
+
+      const paper = new THREE.Mesh(bodyGeo, paperMat);
+      paper.position.y = 0.21;
+      g.add(paper);
+
+      // Soft warm glowing inner candle flame aura above each paper lantern
+      const halo = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: glowTex,
+          transparent: true,
+          opacity: 0.82,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        })
+      );
+      halo.scale.set(2.05, 2.05, 1);
+      halo.position.y = 0.26;
+      g.add(halo);
+
+      // Soft warm reflection pool on the water surface beneath the lantern
+      const refl = new THREE.Mesh(
+        reflGeo,
+        new THREE.MeshBasicMaterial({
+          map: reflTex,
+          transparent: true,
+          opacity: 0.48,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        })
+      );
+      refl.rotation.x = -Math.PI / 2;
+      refl.position.y = 0.018;
+      g.add(refl);
+
+      g.scale.setScalar(cfg.s);
+      g.position.set(cfg.x, -1.98, cfg.z);
+      this.lanternGroup.add(g);
+
+      this.waterLanterns.push({
+        group: g,
+        halo,
+        refl,
+        baseX: cfg.x,
+        z: cfg.z,
+        speed: cfg.speed,
+        phase: idx * 1.17 + Math.random() * 2,
+      });
+    });
+
+    // Distant ascending glowing sky lanterns floating softly behind the sakura canopy
+    this.skyLanterns = [];
+    const skyBodyGeo = new THREE.SphereGeometry(0.11, 10, 8);
+    const skyPaperMat = new THREE.MeshBasicMaterial({
+      color: '#fff1de',
+      transparent: true,
+      opacity: 0.92,
+    });
+    for (let i = 0; i < 12; i++) {
+      const g = new THREE.Group();
+      const body = new THREE.Mesh(skyBodyGeo, skyPaperMat);
+      body.scale.set(0.9, 1.15, 0.9);
+      g.add(body);
+      const halo = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: glowTex,
+          transparent: true,
+          opacity: 0.68,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        })
+      );
+      halo.scale.set(1.75, 1.75, 1);
+      g.add(halo);
+
+      const x = -14 + Math.random() * 28;
+      const y = 0.5 + Math.random() * 10;
+      const z = -18 - Math.random() * 16;
+      const s = 0.55 + Math.random() * 0.55;
+      g.position.set(x, y, z);
+      g.scale.setScalar(s);
+      this.lanternGroup.add(g);
+
+      this.skyLanterns.push({
+        group: g,
+        halo,
+        x,
+        y,
+        z,
+        rise: 0.18 + Math.random() * 0.22,
+        drift: 0.06 + Math.random() * 0.14,
+        phase: Math.random() * Math.PI * 2,
+      });
+    }
+
+    this._lanternDisposable = { paperTex, glowTex, reflTex, bodyGeo, baseGeo, skyBodyGeo, reflGeo, woodMat, paperMat, skyPaperMat };
+  }
+
+  _initMoonShafts() {
+    this.moonShaftGroup = new THREE.Group();
+    const shaftTex = createMoonShaftTexture();
+    this.moonShaftMats = [];
+    const shaftConfigs = [
+      { x: 3.4, y: 4.5, z: -12, w: 6.5, h: 16, rotZ: -0.44, op: 0.34 },
+      { x: 0.8, y: 4.2, z: -14, w: 5.0, h: 15, rotZ: -0.36, op: 0.25 },
+      { x: -1.8, y: 4.8, z: -13, w: 4.2, h: 14, rotZ: -0.31, op: 0.19 },
+    ];
+    const planeGeo = new THREE.PlaneGeometry(1, 1);
+    shaftConfigs.forEach((c) => {
+      const mat = new THREE.MeshBasicMaterial({
+        map: shaftTex,
+        transparent: true,
+        opacity: c.op,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      });
+      const m = new THREE.Mesh(planeGeo, mat);
+      m.position.set(c.x, c.y, c.z);
+      m.scale.set(c.w, c.h, 1);
+      m.rotation.z = c.rotZ;
+      this.moonShaftGroup.add(m);
+      this.moonShaftMats.push({ mat, baseOp: c.op });
+    });
+    this.scene.add(this.moonShaftGroup);
+    this._shaftDisposable = { shaftTex, planeGeo };
+  }
+
+  _initPondRipples() {
+    const ringGeo = new THREE.RingGeometry(0.18, 0.24, 32);
+    this.pondRipples = [];
+    for (let i = 0; i < 8; i++) {
+      const mat = new THREE.MeshBasicMaterial({
+        color: '#ffd6e6',
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      });
+      const mesh = new THREE.Mesh(ringGeo, mat);
+      mesh.rotation.x = -Math.PI / 2;
+      mesh.position.set((Math.random() - 0.5) * 14, -1.97, -9 + Math.random() * 13);
+      this.scene.add(mesh);
+      this.pondRipples.push({
+        mesh,
+        mat,
+        age: Math.random() * 4.5,
+        life: 3.6 + Math.random() * 2.2,
+      });
+    }
+    this._rippleGeo = ringGeo;
+  }
+
+  _initShootingStars() {
+    const streakTex = createStreakTexture();
+    const geo = new THREE.PlaneGeometry(4.2, 0.11);
+    this.shootingStars = [];
+    for (let i = 0; i < 2; i++) {
+      const mat = new THREE.MeshBasicMaterial({
+        map: streakTex,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.visible = false;
+      this.scene.add(mesh);
+      this.shootingStars.push({
+        mesh,
+        mat,
+        active: false,
+        cooldown: 2.5 + i * 5.2 + Math.random() * 4,
+        life: 0,
+        maxLife: 1.1,
+        start: new THREE.Vector3(),
+        dir: new THREE.Vector3(),
+        speed: 14,
+      });
+    }
+    this._starDisposable = { streakTex, geo };
+  }
+
+  _initFinaleHeartSparkles() {
+    const count = 88;
+    const positions = new Float32Array(count * 3);
+    const colors = new Float32Array(count * 3);
+    const palette = [
+      new THREE.Color('#fff0f6'),
+      new THREE.Color('#ffb5d4'),
+      new THREE.Color('#ffe2b8'),
+    ];
+    this.heartTargets = [];
+    for (let i = 0; i < count; i++) {
+      const t = (i / count) * Math.PI * 2;
+      // Classic smooth parametric heart contour framing behind the finale card
+      const hx = 16 * Math.pow(Math.sin(t), 3) * 0.25;
+      const hy = (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 0.22 + 3.0;
+      const hz = -3.8 + Math.sin(t * 2) * 0.45;
+      this.heartTargets.push({ x: hx, y: hy, z: hz, phase: t * 2 + Math.random() });
+      positions[i * 3] = hx;
+      positions[i * 3 + 1] = hy;
+      positions[i * 3 + 2] = hz;
+      const c = palette[i % palette.length];
+      colors[i * 3] = c.r;
+      colors[i * 3 + 1] = c.g;
+      colors[i * 3 + 2] = c.b;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    const mat = new THREE.PointsMaterial({
+      size: 0.34,
+      map: createGlowTexture('rgba(255,248,252,1)', 'rgba(255,156,204,0.55)'),
+      vertexColors: true,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    this.heartSparkles = new THREE.Points(geo, mat);
+    this.scene.add(this.heartSparkles);
+  }
+
   _bindEvents() {
     this._onResize = () => {
       const w = window.innerWidth;
@@ -946,6 +1305,7 @@ export class SakuraScene {
     this.waterUniforms.uTime.value = this.elapsed;
     this.waterUniforms.uBaseColor.value.copy(this.currentMood.ground);
     this.waterUniforms.uReflectColor.value.copy(this.currentMood.horizon);
+    this.waterUniforms.uFogColor.value.copy(this.currentMood.fog);
 
     this.scene.fog.color.copy(this.currentMood.fog);
     this.scene.fog.density = this.currentMood.fogDensity;
@@ -1075,6 +1435,108 @@ export class SakuraScene {
     spPos.needsUpdate = true;
     this.sparkles.material.opacity = this.moodName === 'note' ? 0.88 : this.moodName === 'video' ? 0.32 : 0.62;
 
+    // Gentle glowing Japanese water lanterns bobbing across the twilight pond
+    const lanternFade = this.moodName === 'video' ? 0.55 : 1.0;
+    for (let i = 0; i < this.waterLanterns.length; i++) {
+      const l = this.waterLanterns[i];
+      l.baseX += dt * l.speed * 0.55;
+      if (l.baseX > 9.5) l.baseX = -9.5;
+      l.group.position.x = l.baseX + Math.sin(this.elapsed * 0.45 + l.phase) * 0.25;
+      l.group.position.y = -1.98 + Math.sin(this.elapsed * 1.45 + l.phase) * 0.03;
+      l.group.rotation.y = Math.sin(this.elapsed * 0.38 + l.phase) * 0.24;
+      l.group.rotation.z = Math.sin(this.elapsed * 1.15 + l.phase) * 0.035;
+      const flicker = 0.86 + Math.sin(this.elapsed * 4.2 + l.phase * 2.1) * 0.09 + Math.cos(this.elapsed * 7.1 + l.phase) * 0.05;
+      l.halo.material.opacity = 0.56 * flicker * lanternFade;
+      l.refl.material.opacity = 0.38 * flicker * lanternFade;
+    }
+
+    // Distant sky lanterns ascending softly behind the cherry blossoms
+    for (let i = 0; i < this.skyLanterns.length; i++) {
+      const s = this.skyLanterns[i];
+      s.y += dt * s.rise;
+      s.x += Math.sin(this.elapsed * 0.32 + s.phase) * s.drift * dt * 2.4;
+      if (s.y > 12.2) {
+        s.y = -1.2;
+        s.x = -14 + Math.random() * 28;
+      }
+      s.group.position.set(s.x, s.y, s.z);
+      const skyFlicker = 0.82 + Math.sin(this.elapsed * 3.1 + s.phase) * 0.14;
+      s.halo.material.opacity = 0.44 * skyFlicker * (this.moodName === 'video' ? 0.4 : 1.0);
+    }
+
+    // Subtle volumetric moonlight shafts breathing gently in the background
+    const shaftMoodFactor = this.moodName === 'video' ? 0.28 : this.moodName === 'note' ? 1.1 : 0.88;
+    for (let i = 0; i < this.moonShaftMats.length; i++) {
+      const s = this.moonShaftMats[i];
+      s.mat.opacity = s.baseOp * shaftMoodFactor * (0.85 + Math.sin(this.elapsed * 0.38 + i * 1.4) * 0.15);
+    }
+
+    // Soft expanding pond ripple rings where petals kiss the water
+    for (let i = 0; i < this.pondRipples.length; i++) {
+      const r = this.pondRipples[i];
+      r.age += dt;
+      if (r.age >= r.life) {
+        r.age = 0;
+        r.mesh.position.set((Math.random() - 0.5) * 14, -1.97, -8.5 + Math.random() * 12);
+      }
+      const p = r.age / r.life;
+      const scale = 0.4 + p * 3.6;
+      r.mesh.scale.setScalar(scale);
+      r.mat.opacity = Math.sin(p * Math.PI) * 0.22 * (this.moodName === 'video' ? 0.35 : 1.0);
+    }
+
+    // Delicate occasional shooting stars streaking across the upper twilight sky
+    for (let i = 0; i < this.shootingStars.length; i++) {
+      const st = this.shootingStars[i];
+      if (!st.active) {
+        st.cooldown -= dt;
+        if (st.cooldown <= 0 && !this.reducedMotion) {
+          st.active = true;
+          st.life = 0;
+          st.maxLife = 0.95 + Math.random() * 0.5;
+          st.speed = 18 + Math.random() * 8;
+          const startX = -14 + Math.random() * 16;
+          const startY = 8.5 + Math.random() * 5.2;
+          const startZ = -26 - Math.random() * 14;
+          st.start.set(startX, startY, startZ);
+          st.dir.set(0.92, -0.34, 0.08).normalize();
+          st.mesh.rotation.z = Math.atan2(st.dir.y, st.dir.x);
+          st.mesh.visible = true;
+        }
+      } else {
+        st.life += dt;
+        const p = st.life / st.maxLife;
+        if (p >= 1) {
+          st.active = false;
+          st.mesh.visible = false;
+          st.cooldown = 5.5 + Math.random() * 8.5;
+        } else {
+          st.mesh.position.copy(st.start).addScaledVector(st.dir, st.life * st.speed);
+          const fade = Math.sin(p * Math.PI);
+          st.mat.opacity = fade * (this.moodName === 'video' ? 0.32 : 0.85);
+          st.mesh.scale.set(0.85 + fade * 0.45, 0.9 + fade * 0.3, 1);
+        }
+      }
+    }
+
+    // Dreamy glowing heart contour shimmering softly behind the Special Note finale
+    const targetHeartOp = this.moodName === 'note' ? 0.78 : 0.0;
+    this.heartSparkles.material.opacity = THREE.MathUtils.lerp(
+      this.heartSparkles.material.opacity,
+      targetHeartOp,
+      1 - Math.exp(-dt * 1.4)
+    );
+    if (this.heartSparkles.material.opacity > 0.01) {
+      const hp = this.heartSparkles.geometry.attributes.position;
+      const pulse = 1.0 + Math.sin(this.elapsed * 1.35) * 0.035;
+      for (let i = 0; i < this.heartTargets.length; i++) {
+        const ht = this.heartTargets[i];
+        const drift = Math.sin(this.elapsed * 1.8 + ht.phase) * 0.08;
+        hp.setXYZ(i, ht.x * pulse + drift, (ht.y - 3.0) * pulse + 3.0 + Math.cos(this.elapsed * 1.4 + ht.phase) * 0.06, ht.z);
+      }
+      hp.needsUpdate = true;
+    }
+
     this.renderer.render(this.scene, this.camera);
   };
 
@@ -1084,6 +1546,23 @@ export class SakuraScene {
     window.removeEventListener('orientationchange', this._onResize);
     window.removeEventListener('pointermove', this._onPointerMove);
     window.removeEventListener('touchmove', this._onTouchMove);
+    this._lanternDisposable?.paperTex?.dispose();
+    this._lanternDisposable?.glowTex?.dispose();
+    this._lanternDisposable?.reflTex?.dispose();
+    this._lanternDisposable?.bodyGeo?.dispose();
+    this._lanternDisposable?.baseGeo?.dispose();
+    this._lanternDisposable?.skyBodyGeo?.dispose();
+    this._lanternDisposable?.reflGeo?.dispose();
+    this._lanternDisposable?.woodMat?.dispose();
+    this._lanternDisposable?.paperMat?.dispose();
+    this._lanternDisposable?.skyPaperMat?.dispose();
+    this._shaftDisposable?.shaftTex?.dispose();
+    this._shaftDisposable?.planeGeo?.dispose();
+    this._rippleGeo?.dispose();
+    this._starDisposable?.streakTex?.dispose();
+    this._starDisposable?.geo?.dispose();
+    this.heartSparkles?.geometry?.dispose();
+    this.heartSparkles?.material?.dispose();
     this.renderer.dispose();
   }
 }
