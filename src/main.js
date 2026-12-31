@@ -108,14 +108,24 @@ function attachGlassTilt(el, maxTilt = 6) {
   el.addEventListener('pointerleave', onLeave);
 }
 
-/** Politely warm the first 512 KB of an MP4 into browser/CDN cache so playback starts instantaneously. */
-const warmedVideos = new Set();
-function warmVideo(src) {
-  if (!src || warmedVideos.has(src)) return;
-  warmedVideos.add(src);
-  fetch(src, { headers: { Range: 'bytes=0-524287' }, priority: 'low' }).catch(() => {
-    warmedVideos.delete(src);
-  });
+/** Native progressive `<video>` preloader cache (never corrupts HTTP range cache!). */
+const videoPool = new Map();
+function getOrWarmVideo(src, loadMode = 'metadata') {
+  if (!src) return null;
+  let v = videoPool.get(src);
+  if (!v) {
+    v = document.createElement('video');
+    v.src = src;
+    v.playsInline = true;
+    v.preload = loadMode;
+    v.setAttribute('controlsList', 'nodownload');
+    v.setAttribute('disableRemotePlayback', '');
+    v.addEventListener('contextmenu', (e) => e.preventDefault());
+    videoPool.set(src, v);
+  } else if (loadMode === 'auto' && v.preload !== 'auto') {
+    v.preload = 'auto';
+  }
+  return v;
 }
 
 function attachButtonRipple(root = document) {
@@ -236,28 +246,21 @@ class SakuraExperience {
     this._scheduleVideoWarmup();
   }
 
-  /** Warm up video headers & opening frames during idle time so every button starts INSTANTLY. */
+  /** Warm up video metadata cleanly during idle time so buttons start fast with zero mid-play stalls. */
   _scheduleVideoWarmup() {
     const conn = navigator.connection;
     if (conn?.saveData || ['slow-2g', '2g'].includes(conn?.effectiveType)) return;
     const list = [
       CONFIG.singleVideo.src,
-      CONFIG.surpriseVideo?.src || CONFIG.video.src,
+      CONFIG.video.src,
       CONFIG.sadVideo.src,
       CONFIG.feelSadVideo.src,
-      './theme-questions.mp4',
-      './theme-note.mp4',
     ];
-    let i = 0;
-    const next = () => {
-      if (i >= list.length) return;
-      warmVideo(list[i++]);
-      setTimeout(next, 650);
-    };
+    const start = () => list.forEach((src, i) => setTimeout(() => getOrWarmVideo(src, 'metadata'), i * 320));
     if ('requestIdleCallback' in window) {
-      requestIdleCallback(() => setTimeout(next, 400), { timeout: 2000 });
+      requestIdleCallback(start, { timeout: 1800 });
     } else {
-      setTimeout(next, 900);
+      setTimeout(start, 700);
     }
   }
 
@@ -386,8 +389,9 @@ class SakuraExperience {
     `;
 
     const bindWarm = (el, src) => {
-      el.addEventListener('pointerenter', () => warmVideo(src), { once: true, passive: true });
-      el.addEventListener('touchstart', () => warmVideo(src), { once: true, passive: true });
+      const promote = () => getOrWarmVideo(src, 'auto');
+      el.addEventListener('pointerenter', promote, { once: true, passive: true });
+      el.addEventListener('touchstart', promote, { once: true, passive: true });
     };
     bindWarm(stage.querySelector('#surprise-btn'), CONFIG.video.src);
     bindWarm(stage.querySelector('#sad-btn'), CONFIG.sadVideo.src);
@@ -507,8 +511,7 @@ class SakuraExperience {
             ${escapeHtml(actionLabel)}
           </button>
         </div>
-        <div class="video-frame">
-          <video id="surprise-video" src="${escapeHtml(src)}" playsinline autoplay preload="auto" controlsList="nodownload" disableRemotePlayback></video>
+        <div class="video-frame" id="video-frame">
           <div class="video-loading-ring" id="video-loading-ring"><span>Loading video…</span></div>
           <div class="video-retry-banner" id="video-retry-banner" hidden>
             <span>High traffic right now — retrying video…</span>
@@ -526,7 +529,7 @@ class SakuraExperience {
       </div>
     `;
 
-    const video = stage.querySelector('#surprise-video');
+    const videoFrame = stage.querySelector('#video-frame');
     const loadingRing = stage.querySelector('#video-loading-ring');
     const retryBanner = stage.querySelector('#video-retry-banner');
     const retryBtn = stage.querySelector('#video-retry-btn');
@@ -537,15 +540,39 @@ class SakuraExperience {
     const timeLabel = stage.querySelector('#time-label');
     const skipBtn = stage.querySelector('#skip-video-btn');
 
-    const hideLoader = () => { loadingRing.hidden = true; };
-    video.addEventListener('playing', hideLoader);
-    video.addEventListener('canplay', hideLoader);
-    video.addEventListener('waiting', () => { if (retryBanner.hidden) loadingRing.hidden = false; });
+    // Reuse the warmed native <video> element so playback starts instantly & never stalls at 512 KB
+    const video = getOrWarmVideo(src, 'auto');
+    video.id = 'surprise-video';
+    video.currentTime = 0;
+    videoFrame.insertBefore(video, loadingRing);
+
+    const ac = new AbortController();
+    const { signal } = ac;
+    let waitTimer = 0;
+    const hideLoader = () => {
+      clearTimeout(waitTimer);
+      waitTimer = 0;
+      loadingRing.hidden = true;
+      retryBanner.hidden = true;
+    };
+    if (video.readyState >= 3) hideLoader();
+
+    video.addEventListener('playing', hideLoader, { signal });
+    video.addEventListener('canplay', hideLoader, { signal });
+    video.addEventListener('waiting', () => {
+      if (!retryBanner.hidden || waitTimer) return;
+      waitTimer = setTimeout(() => {
+        waitTimer = 0;
+        if (video.isConnected && video.readyState < 3 && !video.paused) {
+          loadingRing.hidden = false;
+        }
+      }, 650);
+    }, { signal });
 
     // Resilient exponential-backoff retry for high-traffic crowd spikes
     let retries = 0;
     const retryLoad = () => {
-      loadingRing.hidden = true;
+      hideLoader();
       if (retries >= 3) {
         retryBanner.hidden = false;
         return;
@@ -558,22 +585,22 @@ class SakuraExperience {
         video.play().catch(() => {});
       }, retries * 900);
     };
-    video.addEventListener('error', retryLoad);
-    video.addEventListener('canplay', () => { retryBanner.hidden = true; });
+    video.addEventListener('error', retryLoad, { signal });
     retryBtn.addEventListener('click', () => {
       retries = 0;
       retryBanner.hidden = true;
       loadingRing.hidden = false;
       video.load();
       video.play().catch(() => {});
-    });
-    video.addEventListener('contextmenu', (e) => e.preventDefault());
+    }, { signal });
 
     let advanced = false;
     const finishVideo = () => {
       if (advanced) return;
       advanced = true;
+      clearTimeout(waitTimer);
       video.pause();
+      ac.abort();
       this.audio.setDucked(false);
       onComplete();
     };
@@ -583,27 +610,28 @@ class SakuraExperience {
       muteToggle.innerHTML = video.muted ? ICONS.volOff : ICONS.volOn;
     };
 
+    if (video.duration) timeLabel.textContent = `0:00 / ${formatTime(video.duration)}`;
     video.addEventListener('loadedmetadata', () => {
       timeLabel.textContent = `0:00 / ${formatTime(video.duration)}`;
-    });
+    }, { signal });
     video.addEventListener('timeupdate', () => {
       if (!video.duration) return;
       progressFill.style.width = `${(video.currentTime / video.duration) * 100}%`;
       timeLabel.textContent = `${formatTime(video.currentTime)} / ${formatTime(video.duration)}`;
-    });
-    video.addEventListener('play', syncButtons);
-    video.addEventListener('pause', syncButtons);
-    video.addEventListener('volumechange', syncButtons);
-    video.addEventListener('ended', finishVideo);
+    }, { signal });
+    video.addEventListener('play', syncButtons, { signal });
+    video.addEventListener('pause', syncButtons, { signal });
+    video.addEventListener('volumechange', syncButtons, { signal });
+    video.addEventListener('ended', finishVideo, { signal });
 
-    playToggle.addEventListener('click', () => (video.paused ? video.play().catch(() => {}) : video.pause()));
-    muteToggle.addEventListener('click', () => { video.muted = !video.muted; });
+    playToggle.addEventListener('click', () => (video.paused ? video.play().catch(() => {}) : video.pause()), { signal });
+    muteToggle.addEventListener('click', () => { video.muted = !video.muted; }, { signal });
     progressTrack.addEventListener('click', (e) => {
       if (!video.duration) return;
       const rect = progressTrack.getBoundingClientRect();
       video.currentTime = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width)) * video.duration;
-    });
-    skipBtn.addEventListener('click', finishVideo);
+    }, { signal });
+    skipBtn.addEventListener('click', finishVideo, { signal });
 
     this._swapStage(stage, 'video', 280);
 
