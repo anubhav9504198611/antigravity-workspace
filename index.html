@@ -7,6 +7,7 @@
       content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     />
     <meta name="theme-color" content="#120518" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="description" content="A 3D animated cherry blossom surprise under the twilight sky." />
@@ -19,7 +20,7 @@
     />
   </head>
   <body data-theme="intro">
-    <!-- Dedicated looping theme video backdrops per section -->
+    <!-- Dedicated looping theme video backdrops (only active layer decodes) -->
     <div id="theme-backdrop" aria-hidden="true">
       <div class="theme-layer theme-layer--intro is-active" data-theme-layer="intro">
         <video
@@ -30,29 +31,21 @@
           playsinline
           autoplay
           preload="auto"
+          disableRemotePlayback
         ></video>
         <div class="theme-tint theme-tint--intro"></div>
       </div>
 
       <div class="theme-layer theme-layer--questions" data-theme-layer="questions">
-        <!-- Soft blurred ambient fill so portrait violet sakura tree looks cinematic on wide laptops -->
-        <video
-          class="theme-video theme-video--ambient"
-          src="./theme-questions.mp4"
-          muted
-          loop
-          playsinline
-          autoplay
-          preload="auto"
-        ></video>
+        <!-- Lightweight CSS ambient violet glow replaces heavy blur(28px) video -->
         <video
           class="theme-video theme-video--fg"
           src="./theme-questions.mp4"
           muted
           loop
           playsinline
-          autoplay
-          preload="auto"
+          preload="metadata"
+          disableRemotePlayback
         ></video>
         <div class="theme-tint theme-tint--questions"></div>
       </div>
@@ -64,18 +57,18 @@
           muted
           loop
           playsinline
-          autoplay
-          preload="auto"
+          preload="metadata"
+          disableRemotePlayback
         ></video>
         <div class="theme-tint theme-tint--note"></div>
       </div>
 
-      <!-- Animated liquid aurora glows reacting to active theme -->
+      <!-- Lightweight static-blur CSS aurora gradients (zero GPU blur filter cost) -->
       <div class="theme-aurora theme-aurora--a"></div>
       <div class="theme-aurora theme-aurora--b"></div>
     </div>
 
-    <!-- Transparent WebGL 3D sakura petal & starlight overlay -->
+    <!-- Adaptive transparent WebGL 3D sakura petal & starlight overlay -->
     <canvas id="sakura-canvas" aria-hidden="true"></canvas>
     <div id="ambient-vignette" aria-hidden="true"></div>
     <div id="transition-bloom" aria-hidden="true"></div>

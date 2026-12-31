@@ -84,33 +84,23 @@ body {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  filter: saturate(1.14) contrast(1.05);
-  animation: kenBurnsBreath 22s ease-in-out infinite alternate;
-}
-
-@keyframes kenBurnsBreath {
-  0% { transform: scale(1.0); }
-  100% { transform: scale(1.075); }
+  transform: translateZ(0);
 }
 
 /* 3rd video (Starting page): keep glowing sakura canopy framed on the left */
 .theme-layer--intro .theme-video {
   object-position: 22% 45%;
-  filter: saturate(1.18) brightness(0.95) contrast(1.08);
+  filter: brightness(0.94) contrast(1.06);
 }
 
-/* 2nd video (Question section): portrait violet sakura with soft ambient fill on wide screens */
-.theme-layer--questions .theme-video--ambient {
-  object-fit: cover;
-  filter: blur(28px) saturate(1.45) brightness(0.65);
-  transform: scale(1.14);
-  animation: none;
+/* 2nd video (Question section): crisp portrait violet sakura over rich CSS orchid backdrop */
+.theme-layer--questions {
+  background: radial-gradient(ellipse at 50% 42%, #3a0f5f 0%, #1d0736 52%, #090212 100%);
 }
 
 .theme-layer--questions .theme-video--fg {
   object-fit: cover;
   object-position: center 35%;
-  filter: saturate(1.22) contrast(1.08) brightness(0.92);
 }
 
 @media (min-width: 820px) {
@@ -121,22 +111,16 @@ body {
     left: 50%;
     right: auto;
     transform: translateX(-50%);
-    animation: violetTreeFloat 18s ease-in-out infinite alternate;
     mask-image: linear-gradient(to right, transparent 0%, #000 18%, #000 82%, transparent 100%);
     -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 18%, #000 82%, transparent 100%);
   }
-}
-
-@keyframes violetTreeFloat {
-  0% { transform: translateX(-50%) scale(1.0); }
-  100% { transform: translateX(-50%) scale(1.06); }
 }
 
 /* 1st video (Note section): frame Queen left & King right cleanly */
 .theme-layer--note .theme-video {
   object-fit: cover;
   object-position: center 36%;
-  filter: contrast(1.12) brightness(0.96);
+  filter: contrast(1.1) brightness(0.95);
 }
 
 /* Subtle atmospheric color grading tints matching each video */
@@ -166,60 +150,48 @@ body {
     linear-gradient(to bottom, rgba(4, 2, 8, 0.25), rgba(6, 2, 12, 0.38));
 }
 
-/* Animated liquid aurora light orbs drifting behind the glass UI */
+/* Lightweight CSS radial aurora glows (zero expensive GPU blur filters) */
 .theme-aurora {
   position: absolute;
   border-radius: 50%;
-  filter: blur(76px);
-  opacity: 0.38;
+  opacity: 0.34;
   pointer-events: none;
-  mix-blend-mode: screen;
-  transition: background 1.2s ease, opacity 1s ease;
+  transition: opacity 0.8s ease;
+  transform: translateZ(0);
 }
 
 .theme-aurora--a {
-  width: min(56vw, 560px);
-  height: min(56vw, 560px);
-  top: -14%;
-  right: -8%;
-  background: radial-gradient(circle, rgba(255, 20, 147, 0.55), transparent 68%);
-  animation: auroraDriftA 14s ease-in-out infinite alternate;
+  width: min(65vw, 680px);
+  height: min(65vw, 680px);
+  top: -22%;
+  right: -14%;
+  background: radial-gradient(circle, rgba(255, 20, 147, 0.34) 0%, rgba(255, 20, 147, 0.08) 44%, transparent 72%);
 }
 
 .theme-aurora--b {
-  width: min(50vw, 500px);
-  height: min(50vw, 500px);
-  bottom: -16%;
-  left: -8%;
-  background: radial-gradient(circle, rgba(255, 182, 193, 0.42), transparent 68%);
-  animation: auroraDriftB 17s ease-in-out infinite alternate;
+  width: min(60vw, 620px);
+  height: min(60vw, 620px);
+  bottom: -24%;
+  left: -14%;
+  background: radial-gradient(circle, rgba(255, 182, 193, 0.28) 0%, rgba(255, 182, 193, 0.06) 46%, transparent 72%);
 }
 
 body[data-theme='questions'] .theme-aurora--a {
-  background: radial-gradient(circle, rgba(207, 102, 255, 0.62), transparent 68%);
+  background: radial-gradient(circle, rgba(196, 86, 255, 0.38) 0%, transparent 70%);
 }
 body[data-theme='questions'] .theme-aurora--b {
-  background: radial-gradient(circle, rgba(255, 20, 147, 0.48), transparent 68%);
+  background: radial-gradient(circle, rgba(255, 20, 147, 0.3) 0%, transparent 70%);
 }
 body[data-theme='note'] .theme-aurora--a {
-  background: radial-gradient(circle, rgba(255, 20, 147, 0.42), transparent 68%);
-  opacity: 0.28;
+  background: radial-gradient(circle, rgba(255, 20, 147, 0.24) 0%, transparent 70%);
+  opacity: 0.24;
 }
 body[data-theme='note'] .theme-aurora--b {
-  background: radial-gradient(circle, rgba(255, 240, 248, 0.35), transparent 68%);
-  opacity: 0.26;
+  background: radial-gradient(circle, rgba(255, 240, 248, 0.2) 0%, transparent 70%);
+  opacity: 0.22;
 }
 body[data-theme='video'] .theme-aurora {
-  opacity: 0.2;
-}
-
-@keyframes auroraDriftA {
-  0% { transform: translate(0, 0) scale(0.95); }
-  100% { transform: translate(-70px, 55px) scale(1.16); }
-}
-@keyframes auroraDriftB {
-  0% { transform: translate(0, 0) scale(1.0); }
-  100% { transform: translate(65px, -48px) scale(1.18); }
+  opacity: 0.14;
 }
 
 /* ---------- 3D Canvas, Vignette & Transition Bloom ---------- */
@@ -388,15 +360,14 @@ body[data-theme='video'] .theme-aurora {
   overflow: hidden;
   border-radius: 34px;
   border: 1px solid rgba(255, 182, 193, 0.34);
-  backdrop-filter: blur(28px) saturate(190%) brightness(1.03);
-  -webkit-backdrop-filter: blur(28px) saturate(190%) brightness(1.03);
+  backdrop-filter: blur(12px) saturate(150%);
+  -webkit-backdrop-filter: blur(12px) saturate(150%);
   box-shadow:
-    0 28px 72px rgba(4, 1, 10, 0.62),
-    0 0 42px rgba(255, 20, 147, 0.2),
+    0 24px 60px rgba(4, 1, 10, 0.58),
+    0 0 34px rgba(255, 20, 147, 0.18),
     inset 0 1.5px 0 rgba(255, 244, 250, 0.56),
-    inset 0 -1px 0 rgba(255, 20, 147, 0.22);
-  transform-style: preserve-3d;
-  transition: transform 0.28s ease-out, box-shadow 0.45s ease;
+    inset 0 -1px 0 rgba(255, 20, 147, 0.2);
+  transition: transform 0.26s ease-out;
   --mx: 50%;
   --my: 20%;
 }
@@ -880,6 +851,62 @@ body[data-theme='video'] .theme-aurora {
     inset 0 1px 0 rgba(255, 255, 255, 0.8);
 }
 
+.liquid-btn.btn-single {
+  padding: 9px 22px;
+  font-family: var(--font-roman);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--pearl);
+  background: linear-gradient(135deg, rgba(16, 8, 28, 0.62), rgba(255, 20, 147, 0.18));
+  border: 1px dashed rgba(255, 182, 193, 0.52);
+  box-shadow:
+    0 8px 22px rgba(8, 2, 16, 0.45),
+    inset 0 1px 0 rgba(255, 245, 250, 0.45);
+}
+
+.liquid-btn.btn-single:hover {
+  border-style: solid;
+  border-color: rgba(255, 214, 232, 0.88);
+  background: linear-gradient(135deg, rgba(255, 20, 147, 0.34), rgba(255, 182, 193, 0.22));
+}
+
+.video-retry-banner {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 20px;
+  text-align: center;
+  background: rgba(12, 4, 20, 0.82);
+  color: var(--blush-pink);
+  font-size: 0.92rem;
+}
+
+.video-retry-banner[hidden] {
+  display: none !important;
+}
+
+/* Smooth adaptive lite mode activated automatically on overloaded/low-end devices */
+body[data-perf='lite'] .liquid-card,
+body[data-perf='lite'] .liquid-btn,
+body[data-perf='lite'] .hero-subtitle,
+body[data-perf='lite'] .sound-pill {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+body[data-perf='lite'] .liquid-card::after,
+body[data-perf='lite'] .hero-title-big,
+body[data-perf='lite'] .question-card,
+body[data-perf='lite'] .note-title,
+body[data-perf='lite'] .cta-wrap::before {
+  animation: none !important;
+}
+
 .video-shell.video-shell--portrait {
   width: min(92vw, 456px);
   max-height: 90dvh;
@@ -1062,11 +1089,10 @@ body[data-theme='video'] .theme-aurora {
   gap: 15px;
   background: linear-gradient(
     145deg,
-    rgba(28, 8, 48, 0.56) 0%,
-    rgba(72, 14, 78, 0.44) 52%,
-    rgba(18, 5, 32, 0.62) 100%
+    rgba(28, 8, 48, 0.62) 0%,
+    rgba(72, 14, 78, 0.48) 52%,
+    rgba(18, 5, 32, 0.66) 100%
   );
-  animation: cardFloat 6s ease-in-out infinite;
 }
 
 @keyframes cardFloat {
@@ -1241,12 +1267,12 @@ body[data-theme='video'] .theme-aurora {
   text-align: center;
   background: linear-gradient(
     155deg,
-    rgba(14, 4, 18, 0.68) 0%,
-    rgba(42, 8, 36, 0.56) 50%,
-    rgba(8, 3, 14, 0.72) 100%
+    rgba(14, 4, 18, 0.72) 0%,
+    rgba(42, 8, 36, 0.62) 50%,
+    rgba(8, 3, 14, 0.76) 100%
   );
-  backdrop-filter: blur(20px) saturate(165%) brightness(0.96);
-  -webkit-backdrop-filter: blur(20px) saturate(165%) brightness(0.96);
+  backdrop-filter: blur(12px) saturate(145%);
+  -webkit-backdrop-filter: blur(12px) saturate(145%);
   scrollbar-width: thin;
   scrollbar-color: rgba(255, 182, 193, 0.38) transparent;
 }

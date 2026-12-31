@@ -120,10 +120,15 @@ function createStreakTexture() {
 }
 
 export class SakuraScene {
-  constructor(canvas) {
+  constructor(canvas, { initialTier = 'balanced', onFrame = null } = {}) {
     this.canvas = canvas;
     this.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.tier = initialTier;
+    this.onFrame = onFrame;
     this.moodName = 'intro';
+    this._dummy = new THREE.Object3D();
+    this._tmpColor = new THREE.Color();
+    this._ndc = new THREE.Vector3();
     this.current = {
       blossomGlow: MOODS.intro.blossomGlow,
       petalEmissive: MOODS.intro.petalEmissive.clone(),
@@ -145,9 +150,28 @@ export class SakuraScene {
     this._initBokehSparkles();
     this._initShootingStars();
     this._initFinaleHeartAura();
+    this.setQualityTier(this.tier);
     this._bindEvents();
 
     this._raf = requestAnimationFrame(this._animate);
+  }
+
+  _tierConfig(tier) {
+    if (tier === 'lite') return { dpr: 1.0, petals: 85, bursts: 90, stars: 1 };
+    if (tier === 'balanced') return { dpr: 1.25, petals: 145, bursts: 140, stars: 2 };
+    return { dpr: 1.5, petals: 230, bursts: 200, stars: 2 };
+  }
+
+  setQualityTier(tier) {
+    this.tier = tier;
+    const cfg = this._tierConfig(tier);
+    this.activePetalCount = Math.min(this.petalCount, cfg.petals);
+    this.activeBurstCount = Math.min(this.burstCount, cfg.bursts);
+    this.activeStarCount = cfg.stars;
+    this.petalMesh.count = this.activePetalCount;
+    this.sparkles.visible = tier !== 'lite';
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, cfg.dpr));
+    this.renderer.setSize(window.innerWidth, Math.max(1, window.innerHeight));
   }
 
   _initRenderer() {
@@ -162,14 +186,15 @@ export class SakuraScene {
     this.camera.lookAt(MOODS.intro.camLook);
 
     // Transparent WebGL layer floating directly over the live theme videos
+    const useAA = this.tier === 'high' && (window.devicePixelRatio || 1) < 2;
     this.renderer = new THREE.WebGLRenderer({
       canvas: this.canvas,
       alpha: true,
-      antialias: true,
+      antialias: useAA,
       powerPreference: 'high-performance',
     });
     this.renderer.setClearColor(0x000000, 0);
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this._tierConfig(this.tier).dpr));
     this.renderer.setSize(w, h);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.12;
@@ -196,7 +221,8 @@ export class SakuraScene {
   }
 
   _initFallingPetals() {
-    this.petalCount = 520;
+    this.petalCount = 240;
+    this.activePetalCount = 240;
     this.petalGeo = createPetalGeometry();
     this.petalMat = new THREE.MeshStandardMaterial({
       color: '#ffffff',
@@ -428,7 +454,7 @@ export class SakuraScene {
       this.camera.fov = this._computeFov(this.aspect);
       this.camera.updateProjectionMatrix();
       this.renderer.setSize(w, h);
-      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this._tierConfig(this.tier).dpr));
     };
     this._onPointerMove = (e) => {
       this.pointer.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
@@ -454,11 +480,14 @@ export class SakuraScene {
     this.burstMat.emissive.set(name === 'questions' ? '#d94dff' : '#ff1493');
   }
 
-  triggerBurst(screenX = 0.5, screenY = 0.5, count = 48, intensity = 1.0, style = 'sakura') {
-    const ndc = new THREE.Vector3(screenX * 2 - 1, -(screenY * 2 - 1), 0.5);
-    ndc.unproject(this.camera);
-    const dir = ndc.sub(this.camera.position).normalize();
-    const origin = this.camera.position.clone().addScaledVector(dir, 5.2);
+  triggerBurst(screenX = 0.5, screenY = 0.5, count = 36, intensity = 1.0, style = 'sakura') {
+    const cap = this.tier === 'lite' ? Math.min(count, 20) : this.tier === 'balanced' ? Math.min(count, 34) : Math.min(count, 56);
+    this._ndc.set(screenX * 2 - 1, -(screenY * 2 - 1), 0.5);
+    this._ndc.unproject(this.camera);
+    const dir = this._ndc.sub(this.camera.position).normalize();
+    const ox = this.camera.position.x + dir.x * 5.2;
+    const oy = this.camera.position.y + dir.y * 5.2;
+    const oz = this.camera.position.z + dir.z * 5.2;
 
     const palettes = {
       sakura: ['#ffffff', '#ffb6c1', '#ff69b4', '#ff1493'],
@@ -467,25 +496,26 @@ export class SakuraScene {
     };
     const pal = palettes[style] || palettes.sakura;
 
-    for (let i = 0; i < count; i++) {
+    for (let i = 0; i < cap; i++) {
       const slot = this.burstCursor;
       this.burstCursor = (this.burstCursor + 1) % this.burstCount;
       const b = this.burstData[slot];
-      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.45;
-      const speed = (1.8 + Math.random() * 4.5) * intensity;
+      const angle = (Math.PI * 2 * i) / cap + (Math.random() - 0.5) * 0.45;
+      const speed = (1.8 + Math.random() * 4.2) * intensity;
       b.active = true;
       b.life = 0;
-      b.maxLife = 1.25 + Math.random() * 1.1;
-      b.pos.copy(origin);
+      b.maxLife = 1.15 + Math.random() * 0.9;
+      b.pos.set(ox, oy, oz);
       b.vel.set(
         Math.cos(angle) * speed,
-        Math.sin(angle) * speed * 0.92 + (style === 'celebrate' ? 1.9 : 0.9),
-        (Math.random() - 0.5) * 3.2 * intensity
+        Math.sin(angle) * speed * 0.9 + (style === 'celebrate' ? 1.8 : 0.85),
+        (Math.random() - 0.5) * 2.8 * intensity
       );
       b.rot.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
-      b.vrot.set((Math.random() - 0.5) * 10, (Math.random() - 0.5) * 10, (Math.random() - 0.5) * 10);
-      b.scale = (0.78 + Math.random() * 0.98) * (style === 'celebrate' ? 1.22 : 1.0);
-      this.burstMesh.setColorAt(slot, new THREE.Color(pal[i % pal.length]));
+      b.vrot.set((Math.random() - 0.5) * 9, (Math.random() - 0.5) * 9, (Math.random() - 0.5) * 9);
+      b.scale = (0.76 + Math.random() * 0.9) * (style === 'celebrate' ? 1.18 : 1.0);
+      this._tmpColor.set(pal[i % pal.length]);
+      this.burstMesh.setColorAt(slot, this._tmpColor);
     }
     this.burstMesh.instanceColor.needsUpdate = true;
   }
@@ -493,6 +523,13 @@ export class SakuraScene {
   _animate = () => {
     this._raf = requestAnimationFrame(this._animate);
     const dt = Math.min(this.clock.getDelta(), 0.05);
+    this.onFrame?.();
+
+    // Pause heavy 3D updates while a foreground video player is open so videos stay silky 60fps
+    if (this.moodName === 'video') {
+      return;
+    }
+
     const speedFactor = this.reducedMotion ? 0.35 : 1.0;
     this.elapsed += dt * speedFactor;
 
@@ -512,23 +549,23 @@ export class SakuraScene {
     // Gentle camera parallax
     this.smoothPointer.lerp(this.pointer, 1 - Math.exp(-dt * 3.8));
     this.camera.position.set(
-      this.current.camPos.x + this.smoothPointer.x * (this.isPortrait ? 0.35 : 0.65),
-      this.current.camPos.y + this.smoothPointer.y * (this.isPortrait ? 0.25 : 0.38),
+      this.current.camPos.x + this.smoothPointer.x * (this.isPortrait ? 0.3 : 0.55),
+      this.current.camPos.y + this.smoothPointer.y * (this.isPortrait ? 0.2 : 0.32),
       this.current.camPos.z
     );
     this.camera.lookAt(
-      this.current.camLook.x + this.smoothPointer.x * 0.16,
-      this.current.camLook.y + this.smoothPointer.y * 0.1,
+      this.current.camLook.x + this.smoothPointer.x * 0.14,
+      this.current.camLook.y + this.smoothPointer.y * 0.08,
       this.current.camLook.z
     );
 
-    // Dreamy falling & swirling 3D sakura petals
+    // Dreamy falling & swirling 3D sakura petals (zero per-frame allocations)
     const windGust = (0.85 + Math.sin(this.elapsed * 0.52) * 0.45) * this.current.windStrength;
-    const dummy = new THREE.Object3D();
+    const dummy = this._dummy;
     const pxWorld = this.smoothPointer.x * 7.2;
     const pyWorld = this.smoothPointer.y * 4.4;
 
-    for (let i = 0; i < this.petalCount; i++) {
+    for (let i = 0; i < this.activePetalCount; i++) {
       const p = this.petalData[i];
       p.x += (p.vx * windGust + Math.sin(this.elapsed * 1.2 + p.phase) * p.swayAmp + p.pushX) * dt;
       p.y += (p.vy + Math.cos(this.elapsed * 1.5 + p.phase) * 0.16 + p.pushY) * dt;
@@ -595,18 +632,21 @@ export class SakuraScene {
     }
     if (burstDirty) this.burstMesh.instanceMatrix.needsUpdate = true;
 
-    // Upward drifting luminous bokeh motes
-    const spPos = this.sparkles.geometry.attributes.position;
-    for (let i = 0; i < this.sparkleBase.length; i++) {
-      const sb = this.sparkleBase[i];
-      const y = ((sb.y + 7.0 + this.elapsed * sb.speed) % 14.0) - 7.0;
-      const x = sb.x + Math.sin(this.elapsed * 0.55 + sb.phase) * 0.65;
-      spPos.setXYZ(i, x, y, sb.z);
+    // Upward drifting luminous bokeh motes (skipped in lite mode)
+    if (this.sparkles.visible) {
+      const spPos = this.sparkles.geometry.attributes.position;
+      for (let i = 0; i < this.sparkleBase.length; i++) {
+        const sb = this.sparkleBase[i];
+        const y = ((sb.y + 7.0 + this.elapsed * sb.speed) % 14.0) - 7.0;
+        const x = sb.x + Math.sin(this.elapsed * 0.55 + sb.phase) * 0.65;
+        spPos.setXYZ(i, x, y, sb.z);
+      }
+      spPos.needsUpdate = true;
     }
-    spPos.needsUpdate = true;
 
     // Shooting stars across night sky
-    for (let i = 0; i < this.shootingStars.length; i++) {
+    const starLimit = Math.min(this.shootingStars.length, this.activeStarCount || 2);
+    for (let i = 0; i < starLimit; i++) {
       const st = this.shootingStars[i];
       if (!st.active) {
         st.cooldown -= dt;

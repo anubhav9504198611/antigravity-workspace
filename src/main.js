@@ -2,6 +2,7 @@ import './styles.css';
 import { CONFIG } from './config.js';
 import { SakuraScene } from './sakuraScene.js';
 import { AmbientAudio } from './ambientAudio.js';
+import { CrowdGuard, escapeHtml } from './crowdGuard.js';
 
 const SAKURA_SVG = `
   <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -145,7 +146,13 @@ function getSafeViewport() {
 class SakuraExperience {
   constructor() {
     this.app = document.getElementById('app');
-    this.scene = new SakuraScene(document.getElementById('sakura-canvas'));
+    this.crowdGuard = new CrowdGuard({
+      onTierChange: (tier) => this.scene?.setQualityTier(tier),
+    });
+    this.scene = new SakuraScene(document.getElementById('sakura-canvas'), {
+      initialTier: this.crowdGuard.tier,
+      onFrame: () => this.crowdGuard.recordFrame(),
+    });
     this.audio = new AmbientAudio();
     this.bloomEl = document.getElementById('transition-bloom');
     this.themeLayers = Array.from(document.querySelectorAll('[data-theme-layer]'));
@@ -161,7 +168,6 @@ class SakuraExperience {
     this.floatingNoBtn = null;
     this.noLastPos = null;
     this.currentStageEl = null;
-    this._lastTrailTime = 0;
 
     this._onViewportChange = () => this._clampFloatingNo();
     window.addEventListener('resize', this._onViewportChange);
@@ -170,72 +176,63 @@ class SakuraExperience {
 
     attachButtonRipple(document);
 
-    // Interactive cursor/touch sparkle trail (DeepPink × LightPink)
+    // Lightweight, GPU-safe cursor trail (throttled & auto-disabled on lite devices)
     if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       document.addEventListener(
         'pointermove',
         (e) => {
-          if (this.state.screen === 'video') return;
-          const now = performance.now();
-          if (now - this._lastTrailTime < 52) return;
-          this._lastTrailTime = now;
+          if (this.state.screen === 'video' || !this.crowdGuard.allowTrail()) return;
           const dot = document.createElement('span');
           dot.className = 'cursor-spark';
           dot.style.left = `${e.clientX}px`;
           dot.style.top = `${e.clientY}px`;
           document.body.appendChild(dot);
-          setTimeout(() => dot.remove(), 700);
+          setTimeout(() => dot.remove(), 620);
         },
         { passive: true }
       );
     }
 
-    // Tap anywhere on empty backdrop for 3D blossom burst
+    // Tap anywhere on empty backdrop for 3D blossom burst (rate-limited for stability)
     document.addEventListener('pointerdown', (e) => {
       if (this.state.screen === 'video') return;
       if (e.target.closest?.('button, .liquid-card, .sound-pill, video')) return;
+      if (!this.crowdGuard.allowBurst()) return;
       this.scene.triggerBurst(
         e.clientX / Math.max(1, window.innerWidth),
         e.clientY / Math.max(1, window.innerHeight),
-        32,
-        0.95,
+        24,
+        0.9,
         'sakura'
       );
-      spawnMicroPuffs(e.clientX, e.clientY, 6, ['❀', '✦', '♡', '✿']);
+      if (this.crowdGuard.tier !== 'lite') {
+        spawnMicroPuffs(e.clientX, e.clientY, 4, ['❀', '✦', '♡']);
+      }
       if (this.state.audioOn) this.audio.playPop();
     });
 
-    // Ensure all background theme videos play cleanly right away
-    this._ensureThemeVideosPlaying();
     this._renderSoundPill();
     this._showIntro();
   }
 
-  _ensureThemeVideosPlaying() {
-    this.themeLayers.forEach((layer) => {
-      layer.querySelectorAll('video').forEach((v) => {
-        v.muted = true;
-        v.play().catch(() => {});
-      });
-    });
-  }
-
+  /** Pause ALL inactive background theme videos so only 1 video ever decodes at a time! */
   _setThemeBackdrop(mood) {
     document.body.dataset.theme = mood;
-    const activeLayerKey = mood === 'video' ? 'intro' : mood;
+    const pauseAllBackgrounds = mood === 'video';
     this.themeLayers.forEach((layer) => {
-      const match = layer.dataset.themeLayer === activeLayerKey;
-      layer.classList.toggle('is-active', match);
-      if (match) {
-        layer.querySelectorAll('video').forEach((v) => {
+      const isMatch = !pauseAllBackgrounds && layer.dataset.themeLayer === mood;
+      layer.classList.toggle('is-active', isMatch || (pauseAllBackgrounds && layer.dataset.themeLayer === 'intro'));
+      layer.querySelectorAll('video').forEach((v) => {
+        if (isMatch) {
           v.muted = true;
           v.play().catch(() => {});
-        });
-      }
+        } else {
+          v.pause();
+        }
+      });
     });
 
-    // Subtle cinematic pink-pearl bloom flash on transitions
-    if (this.bloomEl && this.currentStageEl) {
+    if (this.bloomEl && this.currentStageEl && this.crowdGuard.tier !== 'lite') {
       this.bloomEl.classList.remove('is-flashing');
       void this.bloomEl.offsetWidth;
       this.bloomEl.classList.add('is-flashing');
@@ -328,13 +325,16 @@ class SakuraExperience {
           <div class="sad-btn-row">
             <button type="button" class="liquid-btn btn-sad" id="sad-btn">
               ${ICONS.heart}
-              <span>${CONFIG.intro.sadCtaLabel}</span>
+              <span>${escapeHtml(CONFIG.intro.sadCtaLabel)}</span>
             </button>
             <button type="button" class="liquid-btn btn-sad" id="feel-sad-btn">
               ${ICONS.sparkle}
-              <span>${CONFIG.intro.feelSadCtaLabel}</span>
+              <span>${escapeHtml(CONFIG.intro.feelSadCtaLabel)}</span>
             </button>
           </div>
+          <button type="button" class="liquid-btn btn-single" id="single-btn">
+            <span>${escapeHtml(CONFIG.intro.singleCtaLabel)}</span>
+          </button>
         </div>
       </div>
     `;
@@ -343,8 +343,8 @@ class SakuraExperience {
       const rect = e.currentTarget.getBoundingClientRect();
       const cx = rect.left + rect.width / 2;
       const cy = rect.top + rect.height / 2;
-      spawnMicroPuffs(cx, cy, 12, ['❀', '✦', '♡', '✿']);
-      this.scene.triggerBurst(cx / window.innerWidth, cy / window.innerHeight, 68, 1.25, 'celebrate');
+      spawnMicroPuffs(cx, cy, 8, ['❀', '✦', '♡']);
+      this.scene.triggerBurst(cx / window.innerWidth, cy / window.innerHeight, 44, 1.15, 'celebrate');
       this.audio.playSparkle();
       this._showVideo();
     });
@@ -353,8 +353,8 @@ class SakuraExperience {
       const rect = e.currentTarget.getBoundingClientRect();
       const cx = rect.left + rect.width / 2;
       const cy = rect.top + rect.height / 2;
-      spawnMicroPuffs(cx, cy, 10, ['♡', '❀', '✦']);
-      this.scene.triggerBurst(cx / window.innerWidth, cy / window.innerHeight, 56, 1.15, 'sakura');
+      spawnMicroPuffs(cx, cy, 6, ['♡', '❀', '✦']);
+      this.scene.triggerBurst(cx / window.innerWidth, cy / window.innerHeight, 36, 1.1, 'sakura');
       this.audio.playSparkle();
       this._showSadVideo();
     });
@@ -363,10 +363,20 @@ class SakuraExperience {
       const rect = e.currentTarget.getBoundingClientRect();
       const cx = rect.left + rect.width / 2;
       const cy = rect.top + rect.height / 2;
-      spawnMicroPuffs(cx, cy, 10, ['✦', '❀', '♡']);
-      this.scene.triggerBurst(cx / window.innerWidth, cy / window.innerHeight, 56, 1.15, 'celebrate');
+      spawnMicroPuffs(cx, cy, 6, ['✦', '❀', '♡']);
+      this.scene.triggerBurst(cx / window.innerWidth, cy / window.innerHeight, 36, 1.1, 'celebrate');
       this.audio.playSparkle();
       this._showFeelSadVideo();
+    });
+
+    stage.querySelector('#single-btn').addEventListener('click', (e) => {
+      const rect = e.currentTarget.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      spawnMicroPuffs(cx, cy, 6, ['✦', '❀', '✿']);
+      this.scene.triggerBurst(cx / window.innerWidth, cy / window.innerHeight, 36, 1.1, 'poof');
+      this.audio.playSparkle();
+      this._showSingleVideo();
     });
 
     this._swapStage(stage, 'intro');
@@ -412,6 +422,19 @@ class SakuraExperience {
     });
   }
 
+  _showSingleVideo() {
+    this._openVideoPlayer({
+      src: CONFIG.singleVideo.src,
+      title: CONFIG.singleVideo.title,
+      actionLabel: `← ${CONFIG.singleVideo.backLabel}`,
+      isPortrait: false,
+      onComplete: () => {
+        this.scene.triggerBurst(0.5, 0.5, 40, 1.1, 'sakura');
+        this._showIntro();
+      },
+    });
+  }
+
   _openVideoPlayer({ src, title, actionLabel, isPortrait, onComplete }) {
     this.state.screen = 'video';
     this.audio.setDucked(true);
@@ -423,14 +446,18 @@ class SakuraExperience {
         <div class="video-header">
           <div class="video-title">
             <span style="width:22px;height:22px;display:inline-flex">${SAKURA_SVG}</span>
-            <span>${title}</span>
+            <span>${escapeHtml(title)}</span>
           </div>
           <button type="button" class="liquid-btn btn-subtle" id="skip-video-btn">
-            ${actionLabel}
+            ${escapeHtml(actionLabel)}
           </button>
         </div>
         <div class="video-frame">
-          <video id="surprise-video" src="${src}" playsinline preload="auto"></video>
+          <video id="surprise-video" src="${escapeHtml(src)}" playsinline preload="auto" controlsList="nodownload" disableRemotePlayback></video>
+          <div class="video-retry-banner" id="video-retry-banner" hidden>
+            <span>High traffic right now — retrying video…</span>
+            <button type="button" class="liquid-btn btn-subtle" id="video-retry-btn">Retry</button>
+          </div>
         </div>
         <div class="video-controls">
           <button type="button" class="ctrl-icon-btn" id="play-toggle" aria-label="Play or pause">${ICONS.pause}</button>
@@ -444,12 +471,39 @@ class SakuraExperience {
     `;
 
     const video = stage.querySelector('#surprise-video');
+    const retryBanner = stage.querySelector('#video-retry-banner');
+    const retryBtn = stage.querySelector('#video-retry-btn');
     const playToggle = stage.querySelector('#play-toggle');
     const muteToggle = stage.querySelector('#mute-toggle');
     const progressTrack = stage.querySelector('#progress-track');
     const progressFill = stage.querySelector('#progress-fill');
     const timeLabel = stage.querySelector('#time-label');
     const skipBtn = stage.querySelector('#skip-video-btn');
+
+    // Resilient exponential-backoff retry for high-traffic crowd spikes
+    let retries = 0;
+    const retryLoad = () => {
+      if (retries >= 3) {
+        retryBanner.hidden = false;
+        return;
+      }
+      retries += 1;
+      retryBanner.hidden = false;
+      setTimeout(() => {
+        if (!video.isConnected) return;
+        video.load();
+        video.play().catch(() => {});
+      }, retries * 900);
+    };
+    video.addEventListener('error', retryLoad);
+    video.addEventListener('canplay', () => { retryBanner.hidden = true; });
+    retryBtn.addEventListener('click', () => {
+      retries = 0;
+      retryBanner.hidden = true;
+      video.load();
+      video.play().catch(() => {});
+    });
+    video.addEventListener('contextmenu', (e) => e.preventDefault());
 
     let advanced = false;
     const finishVideo = () => {

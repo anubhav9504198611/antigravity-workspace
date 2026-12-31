@@ -9,6 +9,7 @@ export const CONFIG = {
     ctaLabel: 'Click here for surprise',
     sadCtaLabel: 'If you feel sad from me',
     feelSadCtaLabel: 'If you feel sad',
+    singleCtaLabel: 'For Singles',
   },
 
   video: {
@@ -26,6 +27,12 @@ export const CONFIG = {
   feelSadVideo: {
     src: './feel-sad-video.mp4',
     title: 'A Little Smile For You',
+    backLabel: 'Back Home',
+  },
+
+  singleVideo: {
+    src: './single-video.mp4',
+    title: 'Stay Strong, Legend',
     backLabel: 'Back Home',
   },
 
