@@ -108,6 +108,28 @@ function attachGlassTilt(el, maxTilt = 6) {
   el.addEventListener('pointerleave', onLeave);
 }
 
+/** Subtle 60fps magnetic cursor attraction for standout hero buttons. */
+function attachMagneticPull(el, strength = 0.18) {
+  if (window.matchMedia('(hover: none) and (pointer: coarse)').matches) return;
+  let rafId = 0;
+  let tx = 0;
+  let ty = 0;
+  const apply = () => {
+    rafId = 0;
+    el.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0)`;
+  };
+  el.addEventListener('pointermove', (e) => {
+    const r = el.getBoundingClientRect();
+    tx = (e.clientX - (r.left + r.width / 2)) * strength;
+    ty = (e.clientY - (r.top + r.height / 2)) * strength;
+    if (!rafId) rafId = requestAnimationFrame(apply);
+  }, { passive: true });
+  el.addEventListener('pointerleave', () => {
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+    el.style.transform = '';
+  });
+}
+
 /** Native progressive `<video>` preloader cache (never corrupts HTTP range cache!). */
 const videoPool = new Map();
 function getOrWarmVideo(src, loadMode = 'metadata') {
@@ -247,70 +269,64 @@ class SakuraExperience {
     this._scheduleVideoWarmup();
   }
 
-  /** Smooth real-milestone loading screen controller (never stuck, zero overhead once gone). */
+  /** Full-screen 10-second botanical blossom video loader (pure GPU bar + Skip option). */
   _runLoader() {
     const loader = document.getElementById('app-loader');
+    const video = document.getElementById('loader-video');
     const bar = document.getElementById('loader-bar-fill');
-    const statusEl = document.getElementById('loader-status');
-    const pctEl = document.getElementById('loader-pct');
+    const timerEl = document.getElementById('loader-timer');
+    const skipBtn = document.getElementById('loader-skip-btn');
     if (!loader) return;
 
-    const startTime = performance.now();
-    let progress = 0.08;
+    const DURATION_SEC = 10.0;
+    const startMs = performance.now();
     let dismissed = false;
-
-    const setProgress = (val, label) => {
-      if (val <= progress) return;
-      progress = Math.min(1, val);
-      if (bar) bar.style.transform = `scaleX(${progress.toFixed(3)}) translateZ(0)`;
-      if (pctEl) pctEl.textContent = `${Math.round(progress * 100)}%`;
-      if (label && statusEl) statusEl.textContent = label;
-    };
+    let rafId = 0;
 
     const dismiss = () => {
       if (dismissed) return;
       dismissed = true;
-      setProgress(1, 'Welcome under the blossoms ✨');
-      const waitMs = Math.max(0, 1050 - (performance.now() - startTime));
+      cancelAnimationFrame(rafId);
+      if (bar) bar.style.transform = 'scaleX(1) translateZ(0)';
+      if (timerEl) timerEl.textContent = '0s';
+      loader.classList.add('is-done');
       setTimeout(() => {
-        loader.classList.add('is-done');
-        setTimeout(() => loader.remove(), 660);
-      }, waitMs);
+        if (video) {
+          video.pause();
+          video.removeAttribute('src');
+          video.load();
+        }
+        loader.remove();
+      }, 680);
     };
 
-    setProgress(0.28, 'Lighting the twilight sky…');
+    const tick = () => {
+      if (dismissed) return;
+      const wallElapsed = (performance.now() - startMs) / 1000;
+      const vidElapsed = video && Number.isFinite(video.currentTime) && video.currentTime > 0 ? video.currentTime : 0;
+      const elapsed = Math.min(DURATION_SEC, Math.max(vidElapsed, wallElapsed));
+      const pct = elapsed / DURATION_SEC;
+      if (bar) bar.style.transform = `scaleX(${pct.toFixed(4)}) translateZ(0)`;
+      if (timerEl) timerEl.textContent = `${Math.max(0, Math.ceil(DURATION_SEC - elapsed))}s`;
 
-    const introVideo = document.querySelector('.theme-layer--intro video');
-    let fontsDone = false;
-    let videoDone = !introVideo || introVideo.readyState >= 2;
-
-    const checkAll = () => {
-      if (fontsDone && videoDone) dismiss();
+      // Finish smoothly at 10 seconds (or 11s hard fallback)
+      if (elapsed >= DURATION_SEC || wallElapsed >= 11.2) {
+        dismiss();
+        return;
+      }
+      rafId = requestAnimationFrame(tick);
     };
 
-    if (document.fonts?.ready) {
-      document.fonts.ready.then(() => {
-        fontsDone = true;
-        setProgress(videoDone ? 0.92 : 0.62, 'Preparing your surprise…');
-        checkAll();
-      });
-    } else {
-      fontsDone = true;
+    if (video) {
+      video.muted = true;
+      video.play().catch(() => {});
+      video.addEventListener('ended', dismiss, { once: true });
+    }
+    if (skipBtn) {
+      skipBtn.addEventListener('click', dismiss, { once: true });
     }
 
-    if (!videoDone && introVideo) {
-      const onVidReady = () => {
-        videoDone = true;
-        setProgress(fontsDone ? 0.94 : 0.72, 'Almost ready for you…');
-        checkAll();
-      };
-      introVideo.addEventListener('loadeddata', onVidReady, { once: true });
-      introVideo.addEventListener('canplay', onVidReady, { once: true });
-      introVideo.addEventListener('error', onVidReady, { once: true });
-    }
-
-    // Hard safety fallback so slow cellular connections never linger on the loader
-    setTimeout(dismiss, 2900);
+    rafId = requestAnimationFrame(tick);
   }
 
   /** Warm up video metadata cleanly during idle time so buttons start fast with zero mid-play stalls. */
@@ -440,20 +456,27 @@ class SakuraExperience {
           </div>
           <div class="sad-btn-row">
             <button type="button" class="liquid-btn btn-sad" id="sad-btn">
-              ${ICONS.heart}
+              <span class="btn-jewel">${ICONS.heart}</span>
               <span>${escapeHtml(CONFIG.intro.sadCtaLabel)}</span>
             </button>
             <button type="button" class="liquid-btn btn-sad" id="feel-sad-btn">
-              ${ICONS.sparkle}
+              <span class="btn-jewel">${ICONS.sparkle}</span>
               <span>${escapeHtml(CONFIG.intro.feelSadCtaLabel)}</span>
             </button>
           </div>
           <button type="button" class="liquid-btn btn-single" id="single-btn">
+            <span class="star-ornament" aria-hidden="true">✦</span>
             <span>${escapeHtml(CONFIG.intro.singleCtaLabel)}</span>
+            <span class="star-ornament" aria-hidden="true">✦</span>
           </button>
         </div>
       </div>
     `;
+
+    attachMagneticPull(stage.querySelector('.cta-wrap'), 0.16);
+    attachMagneticPull(stage.querySelector('#sad-btn'), 0.12);
+    attachMagneticPull(stage.querySelector('#feel-sad-btn'), 0.12);
+    attachMagneticPull(stage.querySelector('#single-btn'), 0.14);
 
     const bindWarm = (el, src) => {
       const promote = () => getOrWarmVideo(src, 'auto');

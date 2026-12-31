@@ -20,41 +20,30 @@
     />
   </head>
   <body data-theme="intro">
-    <!-- Frame-0 Theme Loading Screen (pure GPU transform + opacity, removed cleanly once ready) -->
+    <!-- Frame-0 Full-Screen 10-Second Botanical Blossom Video Loading Screen -->
     <div id="app-loader" class="app-loader" role="status" aria-live="polite" aria-label="Loading Under the Blossoms">
-      <div class="loader-petals" aria-hidden="true">
-        <span></span><span></span><span></span><span></span><span></span><span></span>
-      </div>
-      <div class="loader-inner">
-        <div class="loader-blossom" aria-hidden="true">
-          <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <g fill="url(#loaderSakuraGrad)" stroke="rgba(255,255,255,0.75)" stroke-width="0.9">
-              <path d="M32 30 C24 20 20 10 27 6 C29.5 4.8 31 8 32 10 C33 8 34.5 4.8 37 6 C44 10 40 20 32 30Z"/>
-              <path d="M32 30 C24 20 20 10 27 6 C29.5 4.8 31 8 32 10 C33 8 34.5 4.8 37 6 C44 10 40 20 32 30Z" transform="rotate(72 32 32)"/>
-              <path d="M32 30 C24 20 20 10 27 6 C29.5 4.8 31 8 32 10 C33 8 34.5 4.8 37 6 C44 10 40 20 32 30Z" transform="rotate(144 32 32)"/>
-              <path d="M32 30 C24 20 20 10 27 6 C29.5 4.8 31 8 32 10 C33 8 34.5 4.8 37 6 C44 10 40 20 32 30Z" transform="rotate(216 32 32)"/>
-              <path d="M32 30 C24 20 20 10 27 6 C29.5 4.8 31 8 32 10 C33 8 34.5 4.8 37 6 C44 10 40 20 32 30Z" transform="rotate(288 32 32)"/>
-            </g>
-            <circle cx="32" cy="32" r="4.6" fill="#ffe6f2"/>
-            <defs>
-              <radialGradient id="loaderSakuraGrad" cx="50%" cy="50%" r="55%">
-                <stop offset="0%" stop-color="#fff8fc"/>
-                <stop offset="52%" stop-color="#ffb6c1"/>
-                <stop offset="100%" stop-color="#ff1493"/>
-              </radialGradient>
-            </defs>
-          </svg>
-        </div>
-        <div class="loader-title">
+      <video
+        id="loader-video"
+        class="loader-video"
+        src="./loader-video.mp4"
+        muted
+        playsinline
+        autoplay
+        preload="auto"
+        disableRemotePlayback
+      ></video>
+      <div class="loader-scrim" aria-hidden="true"></div>
+      <div class="loader-hud">
+        <div class="loader-brand">
           <span class="loader-title-small">Under the</span>
           <span class="loader-title-big">Blossoms</span>
         </div>
-        <div class="loader-bar-track" aria-hidden="true">
-          <div class="loader-bar-fill" id="loader-bar-fill"></div>
-        </div>
-        <div class="loader-meta">
-          <span class="loader-status" id="loader-status">Gathering falling petals…</span>
-          <span class="loader-pct" id="loader-pct">0%</span>
+        <div class="loader-bar-row">
+          <div class="loader-bar-track" aria-hidden="true">
+            <div class="loader-bar-fill" id="loader-bar-fill"></div>
+          </div>
+          <span class="loader-timer" id="loader-timer">10s</span>
+          <button type="button" class="loader-skip-btn" id="loader-skip-btn" aria-label="Skip intro">Skip →</button>
         </div>
       </div>
     </div>
@@ -76,7 +65,6 @@
       </div>
 
       <div class="theme-layer theme-layer--questions" data-theme-layer="questions">
-        <!-- Lightweight CSS ambient violet glow replaces heavy blur(28px) video -->
         <video
           class="theme-video theme-video--fg"
           src="./theme-questions.mp4"
@@ -102,12 +90,10 @@
         <div class="theme-tint theme-tint--note"></div>
       </div>
 
-      <!-- Lightweight static-blur CSS aurora gradients (zero GPU blur filter cost) -->
       <div class="theme-aurora theme-aurora--a"></div>
       <div class="theme-aurora theme-aurora--b"></div>
     </div>
 
-    <!-- Adaptive transparent WebGL 3D sakura petal & starlight overlay -->
     <canvas id="sakura-canvas" aria-hidden="true"></canvas>
     <div id="ambient-vignette" aria-hidden="true"></div>
     <div id="transition-bloom" aria-hidden="true"></div>
