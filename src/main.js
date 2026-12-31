@@ -269,7 +269,7 @@ class SakuraExperience {
     this._scheduleVideoWarmup();
   }
 
-  /** Full HD-framed botanical blossom video loader (no Skip button, no timer). */
+  /** Fullscreen botanical blossom video loader (autoplay guaranteed, no Skip, no timer). */
   _runLoader() {
     const loader = document.getElementById('app-loader');
     const video = document.getElementById('loader-video');
@@ -294,7 +294,7 @@ class SakuraExperience {
           video.load();
         }
         loader.remove();
-      }, 820);
+      }, 900);
     };
 
     const tick = () => {
@@ -313,13 +313,20 @@ class SakuraExperience {
     };
 
     if (video) {
-      const reveal = () => video.classList.add('is-ready');
-      if (video.readyState >= 2) reveal();
-      video.addEventListener('loadeddata', reveal, { once: true });
-      video.addEventListener('canplay', reveal, { once: true });
-      video.addEventListener('ended', dismiss, { once: true });
+      video.defaultMuted = true;
       video.muted = true;
-      video.play().catch(() => {});
+      video.playsInline = true;
+      const tryPlay = () => {
+        if (!dismissed && video.paused) {
+          video.muted = true;
+          video.play().catch(() => {});
+        }
+      };
+      tryPlay();
+      video.addEventListener('canplay', tryPlay, { once: true });
+      video.addEventListener('ended', dismiss, { once: true });
+      // Gentle unlock fallback if a strict browser pauses autoplay before first interaction
+      window.addEventListener('pointerdown', tryPlay, { once: true, passive: true });
     }
 
     rafId = requestAnimationFrame(tick);
