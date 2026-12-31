@@ -325,10 +325,16 @@ class SakuraExperience {
               <span>${CONFIG.intro.ctaLabel}</span>
             </button>
           </div>
-          <button type="button" class="liquid-btn btn-sad" id="sad-btn">
-            ${ICONS.heart}
-            <span>${CONFIG.intro.sadCtaLabel}</span>
-          </button>
+          <div class="sad-btn-row">
+            <button type="button" class="liquid-btn btn-sad" id="sad-btn">
+              ${ICONS.heart}
+              <span>${CONFIG.intro.sadCtaLabel}</span>
+            </button>
+            <button type="button" class="liquid-btn btn-sad" id="feel-sad-btn">
+              ${ICONS.sparkle}
+              <span>${CONFIG.intro.feelSadCtaLabel}</span>
+            </button>
+          </div>
         </div>
       </div>
     `;
@@ -351,6 +357,16 @@ class SakuraExperience {
       this.scene.triggerBurst(cx / window.innerWidth, cy / window.innerHeight, 56, 1.15, 'sakura');
       this.audio.playSparkle();
       this._showSadVideo();
+    });
+
+    stage.querySelector('#feel-sad-btn').addEventListener('click', (e) => {
+      const rect = e.currentTarget.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      spawnMicroPuffs(cx, cy, 10, ['✦', '❀', '♡']);
+      this.scene.triggerBurst(cx / window.innerWidth, cy / window.innerHeight, 56, 1.15, 'celebrate');
+      this.audio.playSparkle();
+      this._showFeelSadVideo();
     });
 
     this._swapStage(stage, 'intro');
@@ -378,6 +394,19 @@ class SakuraExperience {
       isPortrait: true,
       onComplete: () => {
         this.scene.triggerBurst(0.5, 0.5, 52, 1.15, 'sakura');
+        this._showIntro();
+      },
+    });
+  }
+
+  _showFeelSadVideo() {
+    this._openVideoPlayer({
+      src: CONFIG.feelSadVideo.src,
+      title: CONFIG.feelSadVideo.title,
+      actionLabel: `← ${CONFIG.feelSadVideo.backLabel}`,
+      isPortrait: true,
+      onComplete: () => {
+        this.scene.triggerBurst(0.5, 0.5, 58, 1.2, 'celebrate');
         this._showIntro();
       },
     });

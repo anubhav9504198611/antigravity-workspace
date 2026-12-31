@@ -847,6 +847,14 @@ body[data-theme='video'] .theme-aurora {
   margin-top: 4px;
 }
 
+.sad-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
 .liquid-btn.btn-sad {
   padding: 12px 26px;
   font-family: var(--font-editorial);
@@ -873,8 +881,21 @@ body[data-theme='video'] .theme-aurora {
 }
 
 .video-shell.video-shell--portrait {
-  width: min(92vw, 430px);
+  width: min(92vw, 456px);
   max-height: 90dvh;
+}
+
+.video-shell.video-shell--portrait .video-title {
+  font-size: clamp(0.98rem, 2.2vw, 1.12rem);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.video-header .liquid-btn.btn-subtle {
+  white-space: nowrap;
+  flex-shrink: 0;
+  padding: 9px 16px;
 }
 
 .video-shell.video-shell--portrait .video-frame video {

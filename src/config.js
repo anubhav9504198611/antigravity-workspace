@@ -8,6 +8,7 @@ export const CONFIG = {
     subtitle: 'Before this year fades away, I saved a quiet moment under falling sakura — just for us.',
     ctaLabel: 'Click here for surprise',
     sadCtaLabel: 'If you feel sad from me',
+    feelSadCtaLabel: 'If you feel sad',
   },
 
   video: {
@@ -19,6 +20,12 @@ export const CONFIG = {
   sadVideo: {
     src: './sad-video.mp4',
     title: 'If You Ever Feel Sad…',
+    backLabel: 'Back Home',
+  },
+
+  feelSadVideo: {
+    src: './feel-sad-video.mp4',
+    title: 'A Little Smile For You',
     backLabel: 'Back Home',
   },
 
