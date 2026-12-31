@@ -7,12 +7,19 @@ export const CONFIG = {
     title: 'Under the Blossoms',
     subtitle: 'Before this year fades away, I saved a quiet moment under falling sakura — just for us.',
     ctaLabel: 'Click here for surprise',
+    sadCtaLabel: 'If you feel sad from me',
   },
 
   video: {
     src: './surprise-video.mp4',
     title: 'A Special Moment For You',
     skipLabel: 'Continue',
+  },
+
+  sadVideo: {
+    src: './sad-video.mp4',
+    title: 'If You Ever Feel Sad…',
+    backLabel: 'Back Home',
   },
 
   maxNoClicks: 10,

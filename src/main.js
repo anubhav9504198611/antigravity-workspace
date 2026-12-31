@@ -318,10 +318,16 @@ class SakuraExperience {
         <p class="hero-subtitle">
           Before this year fades away, I saved a <span class="accent-deep">quiet moment</span> under <span class="accent-light">falling sakura</span> — just for us.
         </p>
-        <div class="cta-wrap">
-          <button type="button" class="liquid-btn cta-hero" id="surprise-btn">
-            ${ICONS.sparkle}
-            <span>${CONFIG.intro.ctaLabel}</span>
+        <div class="intro-cta-group">
+          <div class="cta-wrap">
+            <button type="button" class="liquid-btn cta-hero" id="surprise-btn">
+              ${ICONS.sparkle}
+              <span>${CONFIG.intro.ctaLabel}</span>
+            </button>
+          </div>
+          <button type="button" class="liquid-btn btn-sad" id="sad-btn">
+            ${ICONS.heart}
+            <span>${CONFIG.intro.sadCtaLabel}</span>
           </button>
         </div>
       </div>
@@ -337,29 +343,65 @@ class SakuraExperience {
       this._showVideo();
     });
 
+    stage.querySelector('#sad-btn').addEventListener('click', (e) => {
+      const rect = e.currentTarget.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      spawnMicroPuffs(cx, cy, 10, ['♡', '❀', '✦']);
+      this.scene.triggerBurst(cx / window.innerWidth, cy / window.innerHeight, 56, 1.15, 'sakura');
+      this.audio.playSparkle();
+      this._showSadVideo();
+    });
+
     this._swapStage(stage, 'intro');
   }
 
-  /* ---------------------- STAGE 2: SLIDE-UP SURPRISE VIDEO ---------------------- */
+  /* ---------------------- STAGE 2: SLIDE-UP VIDEOS ---------------------- */
   _showVideo() {
+    this._openVideoPlayer({
+      src: CONFIG.video.src,
+      title: CONFIG.video.title,
+      actionLabel: `${CONFIG.video.skipLabel} →`,
+      isPortrait: false,
+      onComplete: () => {
+        this.scene.triggerBurst(0.5, 0.5, 72, 1.3, 'celebrate');
+        this._showQuestion(0);
+      },
+    });
+  }
+
+  _showSadVideo() {
+    this._openVideoPlayer({
+      src: CONFIG.sadVideo.src,
+      title: CONFIG.sadVideo.title,
+      actionLabel: `← ${CONFIG.sadVideo.backLabel}`,
+      isPortrait: true,
+      onComplete: () => {
+        this.scene.triggerBurst(0.5, 0.5, 52, 1.15, 'sakura');
+        this._showIntro();
+      },
+    });
+  }
+
+  _openVideoPlayer({ src, title, actionLabel, isPortrait, onComplete }) {
     this.state.screen = 'video';
     this.audio.setDucked(true);
 
     const stage = document.createElement('section');
     stage.className = 'stage video-stage';
     stage.innerHTML = `
-      <div class="liquid-card video-shell">
+      <div class="liquid-card video-shell ${isPortrait ? 'video-shell--portrait' : ''}">
         <div class="video-header">
           <div class="video-title">
             <span style="width:22px;height:22px;display:inline-flex">${SAKURA_SVG}</span>
-            <span>${CONFIG.video.title}</span>
+            <span>${title}</span>
           </div>
           <button type="button" class="liquid-btn btn-subtle" id="skip-video-btn">
-            ${CONFIG.video.skipLabel} →
+            ${actionLabel}
           </button>
         </div>
         <div class="video-frame">
-          <video id="surprise-video" src="${CONFIG.video.src}" playsinline preload="auto"></video>
+          <video id="surprise-video" src="${src}" playsinline preload="auto"></video>
         </div>
         <div class="video-controls">
           <button type="button" class="ctrl-icon-btn" id="play-toggle" aria-label="Play or pause">${ICONS.pause}</button>
@@ -386,8 +428,7 @@ class SakuraExperience {
       advanced = true;
       video.pause();
       this.audio.setDucked(false);
-      this.scene.triggerBurst(0.5, 0.5, 72, 1.3, 'celebrate');
-      this._showQuestion(0);
+      onComplete();
     };
 
     const syncButtons = () => {
